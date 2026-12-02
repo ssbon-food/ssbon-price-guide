@@ -97,7 +97,7 @@
 <body>
 <nav class="ssbon-nav">
   <div class="ssbon-nav-inner">
-    <a class="ssbon-nav-brand" href="simulator.html"><span class="ssbon-nav-dot"></span>연구개발팀 업무도구</a>
+    <a class="ssbon-nav-brand" href="simulator.html"><span class="ssbon-nav-dot"></span>연구개발팀 업무도구</a><span id="app-ver" style="font-size:11px;color:#9aa5a0;font-weight:600;white-space:nowrap;margin-left:2px;"></span>
     <div class="ssbon-nav-links">
       <div class="ssbon-navg">
         <button type="button" class="ssbon-navg-btn" data-grp="price">가격정책 <span class="ssbon-beta">Beta</span><span class="ssbon-caret">▾</span></button>
@@ -183,6 +183,9 @@
   async function loadSets(){const b=$('set-list');b.innerHTML='<div class="sc-empty">불러오는 중...</div>';const{data,error}=await sb.from('review_keyword_sets').select('*').order('updated_at',{ascending:false});if(error){b.innerHTML='<div class="sc-empty">실패: '+esc(error.message)+'</div>';return;}setsAll=data||[];if(!setsAll.length){b.innerHTML='<div class="sc-empty">저장된 키워드 사전이 없어요. 리뷰 분석기에서 키워드를 만들어 ‘사전 저장’ 하세요.</div>';return;}b.innerHTML=setsAll.map((r,i)=>{const canDel=canEdit||r.created_by===me.id;return `<div class="sc-item"><div class="sc-item-info"><div class="sc-item-title">${esc(r.name)}</div><div class="sc-item-sub">긍정 ${(r.pos||[]).length} / 부정 ${(r.neg||[]).length} · 저장자 ${esc(r.created_by_name||'')} · ${when(r.updated_at)}</div></div><div class="sc-item-btns"><button class="btn btn-sm" data-view="${i}">보기</button>${canDel?`<button class="btn btn-sm" data-edit="${i}">수정</button><button class="btn btn-sm" data-del="${i}">삭제</button>`:''}</div></div>`;}).join('');b.querySelectorAll('[data-view]').forEach(x=>x.addEventListener('click',()=>viewSet(setsAll[+x.dataset.view])));b.querySelectorAll('[data-edit]').forEach(x=>x.addEventListener('click',()=>editSet(setsAll[+x.dataset.edit])));b.querySelectorAll('[data-del]').forEach(x=>x.addEventListener('click',async()=>{const r=setsAll[+x.dataset.del];if(!confirm(`사전 "${r.name}" 삭제할까요?`))return;const{error}=await sb.from('review_keyword_sets').delete().eq('id',r.id);if(error){alert('삭제 실패: '+error.message);return;}flash('삭제됨');$('set-detail').style.display='none';loadSets();}));}
   $('sd-close').addEventListener('click',()=>$('set-detail').style.display='none');
   async function pageInit(){loadSets();}
+</script>
+<script>
+(function(){fetch('version.json',{cache:'no-store'}).then(function(r){return r.json();}).then(function(v){var t='v'+v.version+(v.date?' · '+v.date:'');var e=document.getElementById('app-ver');if(!e){e=document.createElement('div');e.id='app-ver';e.style.cssText='position:fixed;right:8px;bottom:6px;font-size:11px;color:#9aa5a0;background:rgba(255,255,255,.85);padding:2px 7px;border-radius:8px;z-index:9999;';document.body.appendChild(e);}e.textContent=t;if(v.note)e.title=v.note;}).catch(function(){});})();
 </script>
 </body>
 </html>
