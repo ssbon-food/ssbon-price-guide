@@ -284,7 +284,7 @@
   // ===== AI 호출 어댑터 (A→B 전환은 여기 한 곳만) =====
   const API = {
     mode: 'personal',                 // 'personal'(A, 개인키) | 'proxy'(B, 공유키+프록시)
-    model: 'claude-sonnet-4-5',       // ※ 콘솔에서 사용 가능한 최신 Sonnet ID로 확인/교체 가능
+    model: 'claude-sonnet-5-5',       // ※ 콘솔에서 사용 가능한 최신 Sonnet ID로 확인/교체 가능
     proxyUrl: '',                     // B 전환 시 서버리스 함수 URL 입력
     maxTokens: 8000,
     async call(system, userText){

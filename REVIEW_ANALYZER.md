@@ -34,7 +34,7 @@
 ```js
 const API = {
   mode: 'proxy',                 // 'personal' → 'proxy'
-  model: 'claude-sonnet-4-5',
+  model: 'claude-sonnet-5-5',
   proxyUrl: 'https://<워커-또는-함수-URL>',  // 공유키를 숨긴 서버리스 함수
   ...
 };
@@ -44,5 +44,5 @@ const API = {
 화면·DB·분석 로직은 그대로입니다.
 
 ## 모델
-- 기본값 `claude-sonnet-4-5`. 콘솔에서 사용 가능한 최신 Sonnet ID로 교체 가능
+- 기본값 `claude-sonnet-5-5`. 콘솔에서 사용 가능한 최신 Sonnet ID로 교체 가능
   (`API.model` 한 곳).
