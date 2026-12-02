@@ -97,7 +97,7 @@
 <body>
 <nav class="ssbon-nav">
   <div class="ssbon-nav-inner">
-    <a class="ssbon-nav-brand" href="simulator.html"><span class="ssbon-nav-dot"></span>연구개발팀 업무도구</a>
+    <a class="ssbon-nav-brand" href="simulator.html"><span class="ssbon-nav-dot"></span>연구개발팀 업무도구</a><span id="app-ver" style="font-size:11px;color:#9aa5a0;font-weight:600;white-space:nowrap;margin-left:2px;"></span>
     <div class="ssbon-nav-links">
       <div class="ssbon-navg">
         <button type="button" class="ssbon-navg-btn" data-grp="price">가격정책 <span class="ssbon-beta">Beta</span><span class="ssbon-caret">▾</span></button>
@@ -174,6 +174,9 @@
   $('btn-close-compare').addEventListener('click',()=>$('compare-card').style.display='none');
   $('btn-go').addEventListener('click',()=>{const sel=[...document.querySelectorAll('#sel-list [data-cmp]:checked')].map(c=>cmpAll[+c.dataset.cmp]);if(sel.length<2){flash('2개 이상 선택하세요');return;}if(sel.length>4){flash('최대 4개까지');return;}renderCompare(sel);});
   async function pageInit(){const r=await Promise.all([sb.from('review_analyses').select('*').eq('user_id',me.id).order('created_at',{ascending:false}),sb.from('shared_review_analyses').select('*').order('shared_at',{ascending:false})]);const mine=(r[0].data||[]).map(x=>({...x,_who:'(내)',_when:x.created_at})),sh=(r[1].data||[]).map(x=>({...x,_who:x.shared_by_name||'',_when:x.shared_at}));cmpAll=mine.concat(sh);const b=$('sel-list');b.innerHTML=cmpAll.length?cmpAll.map((x,i)=>`<label class="sc-item" style="cursor:pointer;"><input type="checkbox" data-cmp="${i}" style="margin-right:4px;"><div class="sc-item-info"><div class="sc-item-title">${esc(x.product_name||x.title)}</div><div class="sc-item-sub">${x.channel?esc(x.channel)+' · ':''}${(x.summary&&x.summary.set_name)?'사전: '+esc(x.summary.set_name)+' · ':''}긍정 ${x.pos_count}/부정 ${x.neg_count} · ${esc(x._who)} · ${when(x._when)}</div></div></label>`).join(''):'<div class="sc-empty">저장/공유된 분석이 없어요. 먼저 리뷰 분석기에서 분석을 저장하세요.</div>';}
+</script>
+<script>
+(function(){fetch('version.json',{cache:'no-store'}).then(function(r){return r.json();}).then(function(v){var t='v'+v.version+(v.date?' · '+v.date:'');var e=document.getElementById('app-ver');if(!e){e=document.createElement('div');e.id='app-ver';e.style.cssText='position:fixed;right:8px;bottom:6px;font-size:11px;color:#9aa5a0;background:rgba(255,255,255,.85);padding:2px 7px;border-radius:8px;z-index:9999;';document.body.appendChild(e);}e.textContent=t;if(v.note)e.title=v.note;}).catch(function(){});})();
 </script>
 </body>
 </html>
