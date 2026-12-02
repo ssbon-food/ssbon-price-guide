@@ -106,6 +106,9 @@
     table.res th{color:var(--muted);font-weight:600;font-size:11px;white-space:nowrap;}
     table.res td.k{white-space:nowrap;font-weight:600;}
     .progress{display:none;font-size:13px;color:var(--accent);font-weight:600;margin-top:10px;}
+    #progwrap{display:none;margin-top:8px;}
+    .pbar{height:10px;border-radius:6px;background:var(--line);overflow:hidden;}
+    .pbar>span{display:block;height:100%;width:0%;background:var(--accent);transition:width .25s;}
     .err{display:none;font-size:13px;color:var(--warn);font-weight:600;margin-top:10px;white-space:pre-wrap;}
     #flash{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 20px;border-radius:10px;font-size:13px;font-weight:600;opacity:0;transition:.25s;pointer-events:none;z-index:999;}
     #flash.show{opacity:1;}
@@ -187,7 +190,7 @@
     <div class="card">
       <div class="card-title"><span>① 설정 &amp; 리뷰 입력</span><button class="btn btn-sm" id="btn-library">📂 분석 보관함</button></div>
       <div class="row">
-        <div class="fl"><label>품목</label><select id="sel-product"><option value="">— 품목 선택 —</option></select></div>
+        <div class="fl"><label>품목</label><div style="display:flex;gap:6px;"><select id="sel-product" style="flex:1;min-width:0;"><option value="">— 품목 선택 —</option></select><button class="btn btn-sm" type="button" id="btn-newproduct">+ 신규</button></div></div>
         <div class="fl"><label>채널 (자동 인식됨)</label><input type="text" id="in-channel" placeholder="예: 컬리, 쿠팡" /></div>
       </div>
       <div class="keybar">
@@ -237,6 +240,7 @@
       <div class="card-title"><span>③ 분석</span></div>
       <button class="btn btn-primary" id="btn-analyze">🔍 이 키워드로 정량 분석</button>
       <div class="progress" id="progress"></div>
+      <div id="progwrap"><div class="pbar"><span id="progfill"></span></div></div>
       <div class="err" id="error"></div>
     </div>
 
@@ -315,11 +319,18 @@
     else { $('gateMsg').textContent='승인 대기 중입니다'; $('gateSub').textContent='관리자 승인이 완료되면 이용할 수 있습니다.'; $('gateBtn').style.display='inline-block'; }
   })();
 
-  async function loadProducts(){
-    const { data } = await sb.from('products').select('*').eq('is_active',true).order('code');
+  async function loadProducts(selectId){
+    const { data } = await sb.from('review_products').select('*').order('name');
     allProducts=data||[];
     $('sel-product').innerHTML='<option value="">— 품목 선택 —</option>'+allProducts.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');
+    if(selectId) $('sel-product').value=selectId;
   }
+  $('btn-newproduct').addEventListener('click', async()=>{
+    const name=prompt('추가할 품목명을 입력하세요'); if(!name||!name.trim())return;
+    const { data, error }=await sb.from('review_products').insert({name:name.trim(),created_by:me.id}).select('id').single();
+    if(error){ alert('품목 추가 실패: '+(/duplicate|unique/i.test(error.message)?'이미 같은 이름의 품목이 있습니다.':error.message)); return; }
+    await loadProducts(data.id); posKw=[]; negKw=[]; renderKw(); flash('✓ 품목 추가됨');
+  });
 
   // ===== 리뷰 파싱 (추출 포맷 + 한 줄 폴백) =====
   const TRIAL_RE=/체험단|무료\s*제공|무상|협찬/;
@@ -449,14 +460,14 @@
     if(!(posKw.length+negKw.length)){showErr('키워드를 먼저 도출/입력하세요.');return;}
     const targets=reviews.filter(r=>r.hasContent); if(!targets.length){showErr('분석할 내용 있는 리뷰가 없습니다.');return;}
     if(!getApiKey()){showErr('개인 API 키를 먼저 저장하세요.');return;}
-    const btn=$('btn-analyze'); btn.disabled=true; const prog=$('progress'); prog.style.display='block';
+    const btn=$('btn-analyze'); btn.disabled=true; const prog=$('progress'); prog.style.display='block'; $('progwrap').style.display='block'; $('progfill').style.width='0%';
     const kwText=`[긍정]\n${posKw.map(k=>'- '+k.keyword+(k.note?` (${k.note})`:'')).join('\n')||'(없음)'}\n\n[부정]\n${negKw.map(k=>'- '+k.keyword+(k.note?` [주의: ${k.note}]`:'')).join('\n')||'(없음)'}`;
     const validPos=new Set(posKw.map(k=>k.keyword)), validNeg=new Set(negKw.map(k=>k.keyword));
     const allItems=[];
     try{
       const chunks=[]; for(let i=0;i<targets.length;i+=CHUNK) chunks.push(targets.slice(i,i+CHUNK));
       for(let c=0;c<chunks.length;c++){
-        prog.textContent=`분석 중... (${c+1}/${chunks.length} 묶음, ${Math.min((c+1)*CHUNK,targets.length)}/${targets.length}건)`;
+        {const pct=Math.round(c/chunks.length*100); $('progfill').style.width=pct+'%'; prog.textContent=`분석 중... ${Math.min(c*CHUNK,targets.length)}/${targets.length}건 (${pct}%)`;}
         const body=chunks[c].map(r=>`[${r.row_no}] ${r.text}`).join('\n');
         const resp=await API.call(CLASS_SYS, `확정 키워드 목록:\n${kwText}\n\n리뷰:\n${body}`);
         let j; try{ j=extractJSON(resp); }catch(e){ throw new Error('응답 파싱 실패('+(c+1)+'묶음): '+e.message+'\n'+resp.slice(0,300)); }
@@ -468,9 +479,9 @@
         });
       }
       lastResult=aggregate(allItems, targets.length, pid);
-      renderReport(lastResult); prog.style.display='none';
+      $('progfill').style.width='100%'; renderReport(lastResult); prog.style.display='none'; $('progwrap').style.display='none';
       $('result-card').style.display='block'; $('result-card').scrollIntoView({behavior:'smooth'});
-    }catch(e){ prog.style.display='none'; showErr(e.message||String(e)); } finally{ btn.disabled=false; }
+    }catch(e){ prog.style.display='none'; $('progwrap').style.display='none'; showErr(e.message||String(e)); } finally{ btn.disabled=false; }
   }
   function showErr(m){ const el=$('error'); el.textContent='⚠ '+m; el.style.display='block'; }
 
