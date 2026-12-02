@@ -31,7 +31,7 @@
     .ssbon-navg-btn.active{background:#e7f2ec;color:#2f7d4f;}
     .ssbon-beta{font-size:10px;font-weight:700;color:#9a7b1f;background:#f6efd8;padding:1px 5px;border-radius:10px;}
     .ssbon-caret{font-size:9px;opacity:.6;}
-    .ssbon-navg-menu{position:absolute;top:100%;left:0;margin-top:4px;background:#fff;border:1px solid #e3e8e3;border-radius:10px;box-shadow:0 8px 24px rgba(20,40,30,.14);padding:6px;min-width:168px;display:none;z-index:200;}
+    .ssbon-navg-menu{position:absolute;top:100%;left:0;margin-top:0;padding-top:6px;background:#fff;border:1px solid #e3e8e3;border-radius:10px;box-shadow:0 8px 24px rgba(20,40,30,.14);padding:6px;min-width:168px;display:none;z-index:200;}
     .ssbon-navg.open .ssbon-navg-menu{display:block;}
     .ssbon-navg-menu a{display:block;text-decoration:none;font-size:13px;font-weight:600;color:#6b7770;padding:7px 10px;border-radius:7px;white-space:nowrap;}
     .ssbon-navg-menu a:hover{background:#f0f3f0;color:#1d2620;}
@@ -99,6 +99,8 @@
     .tabs{display:flex;gap:4px;} .tab{font-family:inherit;font-size:13px;font-weight:600;padding:7px 13px;border-radius:8px;cursor:pointer;color:var(--muted);border:none;background:#f0f3f0;} .tab.active{background:var(--accent-soft);color:var(--accent);}
     .modal-body{padding:12px 18px;overflow:auto;}
     .sc-item{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--line);} .sc-item-info{flex:1;min-width:0;} .sc-item-title{font-size:13.5px;font-weight:600;} .sc-item-sub{font-size:11.5px;color:var(--muted);margin-top:2px;} .sc-item-btns{display:flex;gap:6px;flex-shrink:0;} .sc-empty{text-align:center;color:var(--muted);padding:28px;font-size:13px;}
+    .kwlink{color:var(--accent);text-decoration:none;border-bottom:1px dashed var(--accent);cursor:pointer;} .kwlink:hover{color:#276a43;}
+    mark{background:#fde68a;color:inherit;padding:0 1px;border-radius:2px;}
     #authGate{display:flex;align-items:center;justify-content:center;min-height:70vh;text-align:center;padding:24px;}
   </style>
 </head>
@@ -136,7 +138,7 @@
   document.querySelectorAll('.ssbon-navg').forEach(function(g){ var btn=g.querySelector('.ssbon-navg-btn'),menu=g.querySelector('.ssbon-navg-menu'),cur=menu.querySelector('a[data-nav="'+page+'"]');
     if(cur){btn.classList.add('active');cur.classList.add('active');}
     btn.addEventListener('click',function(e){e.stopPropagation();var o=g.classList.contains('open');document.querySelectorAll('.ssbon-navg').forEach(function(x){x.classList.remove('open');});if(!o)g.classList.add('open');});
-    g.addEventListener('mouseenter',function(){g.classList.add('open');}); g.addEventListener('mouseleave',function(){g.classList.remove('open');}); });
+    g.addEventListener('mouseenter',function(){clearTimeout(g._t);g.classList.add('open');}); g.addEventListener('mouseleave',function(){g._t=setTimeout(function(){g.classList.remove('open');},240);}); });
   document.addEventListener('click',function(){document.querySelectorAll('.ssbon-navg').forEach(function(x){x.classList.remove('open');});});
 })();
 </script>
@@ -183,15 +185,13 @@
       <div class="kwcols mt12">
         <div class="kwcol pos">
           <h4>긍정 키워드 <span class="hint" id="pos-cnt"></span></h4>
-          <div class="kwheads"><span class="a">키워드</span><span class="b">분류 주의 (오분류 방지·선택)</span></div>
           <div id="pos-list"></div>
-          <div class="kwadd"><input type="text" id="pos-add-k" placeholder="키워드" /><input type="text" id="pos-add-n" placeholder="분류 주의(선택)" style="flex:1.2;" /><button class="btn btn-sm" data-add="pos">추가</button></div>
+          <div class="kwadd"><input type="text" id="pos-add-k" placeholder="키워드 추가" /><button class="btn btn-sm" data-add="pos">추가</button></div>
         </div>
         <div class="kwcol neg">
           <h4>부정 키워드 <span class="hint" id="neg-cnt"></span></h4>
-          <div class="kwheads"><span class="a">키워드</span><span class="b">분류 주의 (오분류 방지·선택)</span></div>
           <div id="neg-list"></div>
-          <div class="kwadd"><input type="text" id="neg-add-k" placeholder="키워드" /><input type="text" id="neg-add-n" placeholder="분류 주의(선택)" style="flex:1.2;" /><button class="btn btn-sm" data-add="neg">추가</button></div>
+          <div class="kwadd"><input type="text" id="neg-add-k" placeholder="키워드 추가" /><button class="btn btn-sm" data-add="neg">추가</button></div>
         </div>
       </div>
     </div>
@@ -235,6 +235,7 @@
   <div class="modal-head"><h3>제품 비교 — 분석 선택</h3><button class="btn btn-sm" id="cmp-close">닫기</button></div>
   <div class="modal-body" id="cmp-body"></div>
 </div></div>
+<div class="modal-bg" id="kw-bg"><div class="modal"><div class="modal-head"><h3 id="kw-modal-title">키워드 리뷰</h3><button class="btn btn-sm" id="kw-close">닫기</button></div><div class="modal-body" id="kw-modal-body"></div></div></div>
 <div id="flash"></div>
 
 <script>
@@ -250,8 +251,13 @@
     async call(system,userText,maxTokens){
       if(this.mode==='proxy'){const r=await fetch(this.proxyUrl,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({system,user:userText,model:this.model})});if(!r.ok)throw new Error('프록시 오류 '+r.status+': '+(await r.text()));const j=await r.json();return j.text||'';}
       const key=getApiKey();if(!key)throw new Error('개인 API 키를 먼저 저장하세요.');
-      const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:this.model,max_tokens:maxTokens||this.maxTokens,system,messages:[{role:'user',content:userText}]})});
-      if(!r.ok)throw new Error('Claude API 오류 '+r.status+': '+(await r.text()));const j=await r.json();return (j.content||[]).map(c=>c.text||'').join('');
+      const payload=JSON.stringify({model:this.model,max_tokens:maxTokens||this.maxTokens,system,messages:[{role:'user',content:userText}]});
+      for(let attempt=0;;attempt++){
+        const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:payload});
+        if(r.ok){const j=await r.json();return (j.content||[]).map(c=>c.text||'').join('');}
+        if((r.status===429||r.status===529||r.status>=500)&&attempt<4){const ra=parseInt(r.headers.get('retry-after')||'0',10);await new Promise(res=>setTimeout(res,ra>0?ra*1000:Math.pow(2,attempt)*1500));continue;}
+        throw new Error('Claude API 오류 '+r.status+': '+(await r.text()));
+      }
     }};
   const KEY_LS='ssbon_anthropic_key';
   const getApiKey=()=>localStorage.getItem(KEY_LS)||'';
@@ -263,7 +269,7 @@
 
   let me=null,canEdit=false,allProducts=[];
   let reviews=[], posKw=[], negKw=[], lastResult=null;
-  let currentSet={id:null,name:'',by:'',at:''}, cmpList=[];
+  let currentSet={id:null,name:'',by:'',at:''}, cmpList=[], rowText={};
 
   function initNav(u){$('nav-who').textContent=(u.name||u.email||'');const r=$('nav-role');r.textContent=u.role||'';r.style.display='inline';$('nav-admin-btn').style.display=(u.role==='admin')?'inline-block':'none';const lo=$('nav-logout-btn');lo.style.display='inline-block';lo.onclick=async()=>{await sb.auth.signOut();location.href='index.html';};}
   $('gateBtn').addEventListener('click',async()=>{await sb.auth.signOut();location.href='./index.html';});
@@ -321,14 +327,14 @@
 
   // 키워드 에디터
   function renderKw(){
-    const rows=(arr,pol)=>arr.map((k,i)=>`<div class="kwrow"><input class="kw" data-pol="${pol}" data-i="${i}" data-f="keyword" value="${esc(k.keyword)}" /><input class="note" data-pol="${pol}" data-i="${i}" data-f="note" value="${esc(k.note||'')}" placeholder="분류 주의(선택)" /><button class="x" data-del="${pol}:${i}">×</button></div>`).join('');
+    const rows=(arr,pol)=>arr.map((k,i)=>`<div class="kwrow"><input class="kw" data-pol="${pol}" data-i="${i}" data-f="keyword" value="${esc(k.keyword)}" /><button class="x" data-del="${pol}:${i}">×</button></div>`).join('');
     $('pos-list').innerHTML=rows(posKw,'pos');$('neg-list').innerHTML=rows(negKw,'neg');
     $('pos-cnt').textContent=posKw.length?`(${posKw.length})`:'';$('neg-cnt').textContent=negKw.length?`(${negKw.length})`:'';
     $('card-run').classList.toggle('off',(posKw.length+negKw.length)===0);
     document.querySelectorAll('#pos-list input,#neg-list input').forEach(inp=>inp.addEventListener('input',()=>{(inp.dataset.pol==='pos'?posKw:negKw)[+inp.dataset.i][inp.dataset.f]=inp.value;}));
     document.querySelectorAll('[data-del]').forEach(b=>b.addEventListener('click',()=>{const[pol,i]=b.dataset.del.split(':');(pol==='pos'?posKw:negKw).splice(+i,1);renderKw();}));
   }
-  document.querySelectorAll('[data-add]').forEach(b=>b.addEventListener('click',()=>{const pol=b.dataset.add,kEl=$(pol+'-add-k'),nEl=$(pol+'-add-n'),k=kEl.value.trim();if(!k)return;(pol==='pos'?posKw:negKw).push({keyword:k,note:nEl.value.trim()});kEl.value='';nEl.value='';renderKw();}));
+  document.querySelectorAll('[data-add]').forEach(b=>b.addEventListener('click',()=>{const pol=b.dataset.add,kEl=$(pol+'-add-k'),k=kEl.value.trim();if(!k)return;(pol==='pos'?posKw:negKw).push({keyword:k});kEl.value='';renderKw();}));
 
   // 키워드 사전 (독립형)
   function setInfo(){ $('set-info').innerHTML = currentSet.id ? `현재 키워드 사전: <b>${esc(currentSet.name)}</b> · 저장자 ${esc(currentSet.by||'')} · ${esc(when(currentSet.at))}` : '현재 키워드 사전: <b>(미저장)</b> — 품목과 무관하게 이름으로 저장·공유됩니다. 같은 사전을 여러 제품에 적용해 동일 기준으로 비교하세요.'; }
@@ -342,7 +348,7 @@
     if(!data||!data.length){b.innerHTML='<div class="sc-empty">저장된 키워드 사전이 없어요. 키워드를 만든 뒤 “사전 저장”을 누르세요.</div>';return;}
     b.innerHTML=data.map((r,i)=>{const canDel=canEdit||r.created_by===me.id;const np=(r.pos||[]).length,nn=(r.neg||[]).length;
       return `<div class="sc-item"><div class="sc-item-info"><div class="sc-item-title">${esc(r.name)}</div><div class="sc-item-sub">긍정 ${np} / 부정 ${nn} · 저장자 ${esc(r.created_by_name||'')} · ${esc(when(r.updated_at))}</div></div><div class="sc-item-btns"><button class="btn btn-sm" data-load="${i}">불러오기</button>${canDel?`<button class="btn btn-sm" data-del="${i}">삭제</button>`:''}</div></div>`;}).join('');
-    b.querySelectorAll('[data-load]').forEach(x=>x.addEventListener('click',()=>{const r=data[+x.dataset.load];posKw=(r.pos||[]).map(k=>({keyword:k.keyword,note:k.note||''}));negKw=(r.neg||[]).map(k=>({keyword:k.keyword,note:k.note||''}));currentSet={id:r.id,name:r.name,by:r.created_by_name||'',at:r.updated_at};setInfo();renderKw();$('set-bg').classList.remove('show');flash('✓ 사전 "'+r.name+'" 불러옴');}));
+    b.querySelectorAll('[data-load]').forEach(x=>x.addEventListener('click',()=>{const r=data[+x.dataset.load];posKw=(r.pos||[]).map(k=>({keyword:k.keyword}));negKw=(r.neg||[]).map(k=>({keyword:k.keyword}));currentSet={id:r.id,name:r.name,by:r.created_by_name||'',at:r.updated_at};setInfo();renderKw();$('set-bg').classList.remove('show');flash('✓ 사전 "'+r.name+'" 불러옴');}));
     b.querySelectorAll('[data-del]').forEach(x=>x.addEventListener('click',async()=>{const r=data[+x.dataset.del];if(!confirm(`사전 "${r.name}" 삭제할까요?`))return;const{error}=await sb.from('review_keyword_sets').delete().eq('id',r.id);if(error){alert('삭제 실패: '+error.message);return;}if(currentSet.id===r.id){currentSet={id:null,name:'',by:'',at:''};setInfo();}flash('삭제됨');openSetModal();}));
   }
   $('btn-saveset').addEventListener('click',async()=>{
@@ -374,8 +380,8 @@
       const sample=withC.length>250?withC.filter((_,i)=>i%Math.ceil(withC.length/250)===0):withC;
       const resp=await API.call(DERIVE_SYS,`품목: ${$('sel-product').selectedOptions[0]?$('sel-product').selectedOptions[0].text:'(미선택)'}\n리뷰 ${sample.length}건:\n`+sample.map(r=>'- '+r.text).join('\n'),4000);
       const j=extractJSON(resp),seen=new Set(posKw.concat(negKw).map(k=>k.keyword));
-      (j.pos||[]).forEach(k=>{if(k.keyword&&!seen.has(k.keyword)){seen.add(k.keyword);posKw.push({keyword:k.keyword,note:k.note||''});}});
-      (j.neg||[]).forEach(k=>{if(k.keyword&&!seen.has(k.keyword)){seen.add(k.keyword);negKw.push({keyword:k.keyword,note:k.note||''});}});
+      (j.pos||[]).forEach(k=>{if(k.keyword&&!seen.has(k.keyword)){seen.add(k.keyword);posKw.push({keyword:k.keyword});}});
+      (j.neg||[]).forEach(k=>{if(k.keyword&&!seen.has(k.keyword)){seen.add(k.keyword);negKw.push({keyword:k.keyword});}});
       renderKw();$('kw-hint').textContent='도출 완료 — 검토 후 추가/수정/삭제하고, 좋으면 "사전 저장"으로 이름 붙여 저장하세요.';prog.style.display='none';
     }catch(e){prog.style.display='none';alert('키워드 도출 실패: '+(e.message||e));}
   });
@@ -396,19 +402,19 @@
     const pid=$('sel-product').value;if(!pid){showErr('품목을 선택하세요.');return;}
     if(!(posKw.length+negKw.length)){showErr('키워드를 먼저 도출/입력하세요.');return;}
     const targets=reviews.filter(r=>r.hasContent);if(!targets.length){showErr('분석할 내용 있는 리뷰가 없습니다.');return;}
+    rowText={};reviews.forEach(r=>{rowText[r.row_no]=r.text;});
     if(!getApiKey()){showErr('개인 API 키를 먼저 저장하세요.');return;}
     const btn=$('btn-analyze');btn.disabled=true;const prog=$('progress');prog.style.display='block';$('progwrap').style.display='block';$('progfill').style.width='0%';
-    const kwText=`[긍정]\n${posKw.map(k=>'- '+k.keyword+(k.note?` (${k.note})`:'')).join('\n')||'(없음)'}\n\n[부정]\n${negKw.map(k=>'- '+k.keyword+(k.note?` [주의: ${k.note}]`:'')).join('\n')||'(없음)'}`;
+    const kwText=`[긍정]\n${posKw.map(k=>'- '+k.keyword).join('\n')||'(없음)'}\n\n[부정]\n${negKw.map(k=>'- '+k.keyword).join('\n')||'(없음)'}`;
     const validPos=new Set(posKw.map(k=>k.keyword)),validNeg=new Set(negKw.map(k=>k.keyword)),allItems=[];
     try{
       const chunks=[];for(let i=0;i<targets.length;i+=CHUNK)chunks.push(targets.slice(i,i+CHUNK));
-      for(let c=0;c<chunks.length;c++){
-        {const pct=Math.round(c/chunks.length*100);$('progfill').style.width=pct+'%';prog.textContent=`분석 중... ${Math.min(c*CHUNK,targets.length)}/${targets.length}건 (${pct}%)`;}
-        const resp=await API.call(CLASS_SYS,`확정 키워드 목록:\n${kwText}\n\n리뷰:\n`+chunks[c].map(r=>`[${r.row_no}] ${r.text}`).join('\n'));
-        const its=parseItems(resp);
-        if(!its.length)throw new Error('응답 파싱 실패('+(c+1)+'묶음). 다시 시도해주세요.\n'+resp.slice(0,200));
-        its.forEach(it=>{if(it.polarity==='pos'&&!validPos.has(it.keyword))return;if(it.polarity==='neg'&&!validNeg.has(it.keyword))return;if(it.polarity!=='pos'&&it.polarity!=='neg')return;allItems.push(it);});
-      }
+      let done=0,nextIdx=0;const CONC=Math.min(5,chunks.length),errors=[];
+      const upd=()=>{const pct=Math.round(done/chunks.length*100);$('progfill').style.width=pct+'%';prog.textContent=`분석 중... ${done}/${chunks.length} 묶음 (${pct}%)`;};upd();
+      async function worker(){while(nextIdx<chunks.length){const c=nextIdx++;try{const resp=await API.call(CLASS_SYS,`확정 키워드 목록:\n${kwText}\n\n리뷰:\n`+chunks[c].map(r=>`[${r.row_no}] ${r.text}`).join('\n'),16000);parseItems(resp).forEach(it=>{if(it.polarity==='pos'&&!validPos.has(it.keyword))return;if(it.polarity==='neg'&&!validNeg.has(it.keyword))return;if(it.polarity!=='pos'&&it.polarity!=='neg')return;allItems.push(it);});}catch(e){errors.push((c+1)+'묶음: '+(e.message||e));}done++;upd();}}
+      await Promise.all(Array.from({length:CONC},()=>worker()));
+      if(!allItems.length)throw new Error('분석 결과가 비었습니다.'+(errors.length?'\n'+errors[0]:''));
+      if(errors.length)flash('일부 묶음 실패 '+errors.length+'건 — 나머지는 표시됩니다');
       lastResult=aggregate(allItems,targets.length,pid);
       $('progfill').style.width='100%';renderReport(lastResult);prog.style.display='none';$('progwrap').style.display='none';
       $('result-card').style.display='block';$('result-card').scrollIntoView({behavior:'smooth'});
@@ -424,14 +430,21 @@
   }
   function renderReport(R){
     const N=R.analyzedN||1;
-    const sect=(arr,pol,title)=>{if(!arr.length)return `<p class="hint mt8">${title}: 해당 키워드 없음</p>`;let h=`<table class="agg"><thead><tr><th>${title} 키워드</th><th style="width:70px;">건수</th><th style="width:60px;">비율</th><th style="width:150px;"></th></tr></thead><tbody>`;arr.forEach(x=>{const p=Math.round(x.count/N*100);h+=`<tr><td>${esc(x.keyword)}</td><td class="n">${x.count}</td><td class="n">${p}%</td><td><div class="bar ${pol}"><span style="width:${p}%;"></span></div></td></tr>`;});return h+'</tbody></table>';};
+    const sect=(arr,pol,title)=>{if(!arr.length)return `<p class="hint mt8">${title}: 해당 키워드 없음</p>`;let h=`<table class="agg"><thead><tr><th>${title} 키워드</th><th style="width:70px;">건수</th><th style="width:60px;">비율</th><th style="width:150px;"></th></tr></thead><tbody>`;arr.forEach(x=>{const p=Math.round(x.count/N*100);h+=`<tr><td><a href="#" class="kwlink" data-pol="${pol}" data-kw="${esc(x.keyword)}">${esc(x.keyword)}</a></td><td class="n">${x.count}</td><td class="n">${p}%</td><td><div class="bar ${pol}"><span style="width:${p}%;"></span></div></td></tr>`;});return h+'</tbody></table>';};
     const posN=R.agg.pos.reduce((s,x)=>s+x.count,0),negN=R.agg.neg.reduce((s,x)=>s+x.count,0);
     let html=`<p class="hint"><b>${esc(R.product_name)}</b>${R.channel?` · ${esc(R.channel)}`:''}${R.set_name?` · 사전: ${esc(R.set_name)}`:''} · 전체 ${R.review_count}건 · 분석대상 ${N}건 · 긍정태그 ${posN} / 부정태그 ${negN}</p>`;
     html+='<div class="mt12">'+sect(R.agg.pos,'pos','긍정')+'</div><div class="mt12">'+sect(R.agg.neg,'neg','부정')+'</div>';
     let det='<details class="ev"><summary>키워드별 근거 리뷰 펼치기</summary>';
     ['pos','neg'].forEach(pol=>{R.agg[pol].forEach(x=>{const list=(R.ev[pol][x.keyword]||[]).slice(0,8);det+=`<div class="mt8"><span class="tag ${pol}">${pol==='pos'?'긍정':'부정'}</span> <b>${esc(x.keyword)}</b> (${x.count})<table class="res"><tbody>`+list.map(e=>`<tr><td style="width:36px;">#${esc(e.row_no)}</td><td>${esc(e.evidence||'')}</td></tr>`).join('')+'</tbody></table></div>';});});
     det+='</details>';$('report').innerHTML=html+det;
+    document.querySelectorAll('#report .kwlink').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();openKwReviews(a.dataset.pol,a.dataset.kw);}));
   }
+
+  // 키워드 클릭 → 리뷰 전문 + 하이라이트
+  function hl(full,ev){const f=esc(full);if(!ev)return f;const e=esc(ev);const i=f.indexOf(e);if(i<0)return f;return f.slice(0,i)+'<mark>'+f.slice(i,i+e.length)+'</mark>'+f.slice(i+e.length);}
+  function openKwReviews(pol,kw){const list=((lastResult&&lastResult.ev[pol])||{})[kw]||[];$('kw-modal-title').textContent=(pol==='pos'?'긍정':'부정')+' · '+kw+' ('+list.length+'건)';$('kw-modal-body').innerHTML=list.length?list.map(e=>`<div style="padding:10px 0;border-bottom:1px solid var(--line);"><div class="sc-item-sub">#${esc(e.row_no)}</div><div style="font-size:13px;margin-top:4px;line-height:1.7;">${hl(rowText[e.row_no]||e.evidence||'',e.evidence)}</div></div>`).join(''):'<div class="sc-empty">근거 리뷰가 없습니다. (저장된 분석은 원본에서 확인)</div>';$('kw-bg').classList.add('show');}
+  $('kw-close').addEventListener('click',()=>$('kw-bg').classList.remove('show'));
+  $('kw-bg').addEventListener('click',e=>{if(e.target.id==='kw-bg')$('kw-bg').classList.remove('show');});
 
   // 저장 / 공유
   const summaryObj=R=>({pos:R.agg.pos,neg:R.agg.neg,analyzedN:R.analyzedN,set_name:R.set_name});
@@ -440,7 +453,7 @@
     const posN=lastResult.agg.pos.reduce((s,x)=>s+x.count,0),negN=lastResult.agg.neg.reduce((s,x)=>s+x.count,0);
     const {data:ins,error}=await sb.from('review_analyses').insert({user_id:me.id,title,product_id:lastResult.product_id,product_name:lastResult.product_name,channel:lastResult.channel,review_count:lastResult.review_count,pos_count:posN,neg_count:negN,summary:summaryObj(lastResult),model:API.model}).select('id').single();
     if(error){alert('저장 실패: '+error.message);return;}
-    if(ins&&lastResult.items.length){await sb.from('review_analysis_items').insert(lastResult.items.map(it=>({analysis_id:ins.id,row_no:it.row_no,polarity:it.polarity,keyword:it.keyword,evidence:it.evidence})));}
+    if(ins&&lastResult.items.length){await sb.from('review_analysis_items').insert(lastResult.items.map(it=>({analysis_id:ins.id,row_no:it.row_no,polarity:it.polarity,keyword:it.keyword,evidence:it.evidence,review_text:rowText[it.row_no]||null})));}
     flash('✓ 내 보관함에 저장됨');
   });
   $('btn-share').addEventListener('click',async()=>{
@@ -460,7 +473,7 @@
   const itemRow=(title,sub,btns)=>`<div class="sc-item"><div class="sc-item-info"><div class="sc-item-title">${esc(title)}</div><div class="sc-item-sub">${esc(sub)}</div></div><div class="sc-item-btns">${btns}</div></div>`;
   async function renderMine(){const b=$('lib-body');b.innerHTML='<div class="sc-empty">불러오는 중...</div>';const{data,error}=await sb.from('review_analyses').select('*').eq('user_id',me.id).order('created_at',{ascending:false});if(error){b.innerHTML='<div class="sc-empty">실패</div>';return;}if(!data||!data.length){b.innerHTML='<div class="sc-empty">저장된 분석이 없어요.</div>';return;}b.innerHTML=data.map((r,i)=>itemRow(r.title,`${r.product_name||''}${r.channel?' · '+r.channel:''} · 긍정 ${r.pos_count}/부정 ${r.neg_count} · ${when(r.created_at)}`,`<button class="btn btn-sm" data-open="${i}">보기</button><button class="btn btn-sm" data-del="${i}">삭제</button>`)).join('');b.querySelectorAll('[data-open]').forEach(x=>x.addEventListener('click',()=>openSaved(data[+x.dataset.open])));b.querySelectorAll('[data-del]').forEach(x=>x.addEventListener('click',async()=>{if(!confirm('삭제할까요?'))return;await sb.from('review_analyses').delete().eq('id',data[+x.dataset.del].id);flash('삭제됨');renderMine();}));}
   async function renderShared(){const b=$('lib-body');b.innerHTML='<div class="sc-empty">불러오는 중...</div>';const{data,error}=await sb.from('shared_review_analyses').select('*').order('shared_at',{ascending:false});if(error){b.innerHTML='<div class="sc-empty">실패</div>';return;}if(!data||!data.length){b.innerHTML='<div class="sc-empty">공유된 분석이 없어요.</div>';return;}b.innerHTML=data.map((r,i)=>{const canDel=canEdit||r.shared_by===me.id;return itemRow(r.title,`${r.product_name||''}${r.channel?' · '+r.channel:''} · 긍정 ${r.pos_count}/부정 ${r.neg_count} · 👤 ${r.shared_by_name||''} · ${when(r.shared_at)}`,`<button class="btn btn-sm" data-open="${i}">보기</button>${canDel?`<button class="btn btn-sm" data-del="${i}">삭제</button>`:''}`);}).join('');b.querySelectorAll('[data-open]').forEach(x=>x.addEventListener('click',()=>openSaved(data[+x.dataset.open])));b.querySelectorAll('[data-del]').forEach(x=>x.addEventListener('click',async()=>{if(!confirm('삭제할까요?'))return;await sb.from('shared_review_analyses').delete().eq('id',data[+x.dataset.del].id);flash('삭제됨');renderShared();}));}
-  function openSaved(r){$('lib-bg').classList.remove('show');const s=r.summary||{};lastResult={analyzedN:s.analyzedN||r.review_count,agg:{pos:s.pos||[],neg:s.neg||[]},ev:{pos:{},neg:{}},items:[],set_name:s.set_name||'',product_id:r.product_id,product_name:r.product_name,channel:r.channel,review_count:r.review_count};renderReport(lastResult);$('report').insertAdjacentHTML('beforeend','<p class="hint mt8">저장된 요약입니다(근거는 원본 분석에서 확인).</p>');$('result-card').style.display='block';$('result-card').scrollIntoView({behavior:'smooth'});}
+  async function openSaved(r){$('lib-bg').classList.remove('show');const s=r.summary||{};lastResult={analyzedN:s.analyzedN||r.review_count,agg:{pos:s.pos||[],neg:s.neg||[]},ev:{pos:{},neg:{}},items:[],set_name:s.set_name||'',product_id:r.product_id,product_name:r.product_name,channel:r.channel,review_count:r.review_count};rowText={};if(r.user_id){try{const{data}=await sb.from('review_analysis_items').select('*').eq('analysis_id',r.id);(data||[]).forEach(it=>{lastResult.ev[it.polarity]=lastResult.ev[it.polarity]||{};(lastResult.ev[it.polarity][it.keyword]=lastResult.ev[it.polarity][it.keyword]||[]).push({row_no:it.row_no,evidence:it.evidence});if(it.review_text)rowText[it.row_no]=it.review_text;});}catch(e){}}renderReport(lastResult);$('result-card').style.display='block';$('result-card').scrollIntoView({behavior:'smooth'});}
 
   // ⑤ 제품 비교
   const PAL=['#2f7d4f','#2563eb','#b4441f','#9a7b1f'];
