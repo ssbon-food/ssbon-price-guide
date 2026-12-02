@@ -63,16 +63,38 @@
   </style>
 </head>
 <body>
-<nav class="ssbon-nav">
+<nav class="ssbon-nav"><style>
+.ssbon-navg{position:relative;display:inline-block;}
+.ssbon-navg-btn{font-family:inherit;font-size:13px;font-weight:600;color:#6b7770;background:transparent;border:none;padding:6px 11px;border-radius:8px;cursor:pointer;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;}
+.ssbon-navg-btn:hover,.ssbon-navg.open .ssbon-navg-btn{background:#f0f3f0;color:#1d2620;}
+.ssbon-navg-btn.active{background:#e7f2ec;color:#2f7d4f;}
+.ssbon-beta{font-size:10px;font-weight:700;color:#9a7b1f;background:#f6efd8;padding:1px 5px;border-radius:10px;}
+.ssbon-caret{font-size:9px;opacity:.6;}
+.ssbon-navg-menu{position:absolute;top:100%;left:0;margin-top:4px;background:#fff;border:1px solid #e3e8e3;border-radius:10px;box-shadow:0 8px 24px rgba(20,40,30,.14);padding:6px;min-width:168px;display:none;z-index:200;}
+.ssbon-navg.open .ssbon-navg-menu{display:block;}
+.ssbon-navg-menu a{display:block;text-decoration:none;font-size:13px;font-weight:600;color:#6b7770;padding:7px 10px;border-radius:7px;white-space:nowrap;}
+.ssbon-navg-menu a:hover{background:#f0f3f0;color:#1d2620;}
+.ssbon-navg-menu a.active{background:#e7f2ec;color:#2f7d4f;}
+</style>
   <div class="ssbon-nav-inner">
-    <a class="ssbon-nav-brand" href="simulator.html"><span class="ssbon-nav-dot"></span>순수본 가격도구</a>
+    <a class="ssbon-nav-brand" href="simulator.html"><span class="ssbon-nav-dot"></span>연구개발팀 업무도구</a>
     <div class="ssbon-nav-links">
-      <a href="simulator.html" data-nav="simulator.html">가격 시뮬레이터</a>
-      <a href="pricing.html" data-nav="pricing.html">가격정책</a>
-      <a href="products.html" data-nav="products.html">상품 마스터</a>
-      <a href="channels.html" data-nav="channels.html">채널 마스터</a>
-      <a href="freight.html" data-nav="freight.html">운반비 마스터</a>
-      <a href="review-analyzer.html" data-nav="review-analyzer.html">리뷰 분석기</a>
+      <div class="ssbon-navg">
+        <button type="button" class="ssbon-navg-btn" data-grp="price">가격정책 <span class="ssbon-beta">Beta</span><span class="ssbon-caret">▾</span></button>
+        <div class="ssbon-navg-menu">
+          <a href="simulator.html" data-nav="simulator.html">가격 시뮬레이터</a>
+          <a href="pricing.html" data-nav="pricing.html">가격정책</a>
+          <a href="products.html" data-nav="products.html">상품 마스터</a>
+          <a href="channels.html" data-nav="channels.html">채널 마스터</a>
+          <a href="freight.html" data-nav="freight.html">운반비 마스터</a>
+        </div>
+      </div>
+      <div class="ssbon-navg">
+        <button type="button" class="ssbon-navg-btn" data-grp="review">리뷰분석<span class="ssbon-caret">▾</span></button>
+        <div class="ssbon-navg-menu">
+          <a href="review-analyzer.html" data-nav="review-analyzer.html">리뷰 분석기</a>
+        </div>
+      </div>
     </div>
     <div class="ssbon-nav-right">
       <span class="ssbon-who" id="nav-who"></span>
@@ -81,6 +103,20 @@
       <button class="ssbon-nav-btn" id="nav-logout-btn" style="display:none;">로그아웃</button>
     </div>
   </div>
+<script>
+(function(){
+  var page=location.pathname.split('/').pop()||'index.html';
+  document.querySelectorAll('.ssbon-navg').forEach(function(g){
+    var btn=g.querySelector('.ssbon-navg-btn'), menu=g.querySelector('.ssbon-navg-menu');
+    var cur=menu.querySelector('a[data-nav="'+page+'"]');
+    if(cur){ btn.classList.add('active'); cur.classList.add('active'); }
+    btn.addEventListener('click',function(e){ e.stopPropagation(); var open=g.classList.contains('open'); document.querySelectorAll('.ssbon-navg').forEach(function(x){x.classList.remove('open');}); if(!open)g.classList.add('open'); });
+    g.addEventListener('mouseenter',function(){ g.classList.add('open'); });
+    g.addEventListener('mouseleave',function(){ g.classList.remove('open'); });
+  });
+  document.addEventListener('click',function(){ document.querySelectorAll('.ssbon-navg').forEach(function(x){x.classList.remove('open');}); });
+})();
+</script>
 </nav>
 <script>
 (function(){
@@ -95,7 +131,7 @@
   <div class="wrap">
     <div class="topbar">
       <div>
-        <p class="eyebrow">순수본 · 식품본부 · 관리자</p>
+        <p class="eyebrow">순수본 · 연구개발팀 · 관리자</p>
         <h1>사용자 관리</h1>
       </div>
       <a class="link" href="./simulator.html">← 시뮬레이터로</a>
@@ -133,6 +169,7 @@
   }
     const ROLES = ['pending','user','master','admin'];
     let users = [];
+    let me = null;
 
     function showMsg(t){ document.getElementById('msg').textContent = t; }
     function fmtDate(s){ return s ? new Date(s).toLocaleDateString('ko-KR') : '-'; }
@@ -150,6 +187,7 @@
           '<td>' +
             (pending ? '<button class="btn primary" onclick="approve('+i+')">승인</button> ' : '') +
             '<button class="btn ghost" onclick="saveRow('+i+')">저장</button>' +
+            ((me && u.id===me.id) ? '' : ' <button class="btn ghost" style="color:#b4452f;border-color:#e3b9ae;" onclick="deleteUser('+i+')">삭제</button>') +
           '</td>' +
         '</tr>';
       }).join('');
@@ -178,6 +216,17 @@
     };
     window.approve = function(i){ const nameEl=document.getElementById('name-'+i); const name=nameEl?nameEl.value.trim():undefined; update(i, 'user', true, name); };   // 승인 = user + 활성 (+이름)
 
+    window.deleteUser = async function(i){
+      const u = users[i];
+      if (me && u.id===me.id){ showMsg('본인 계정은 삭제할 수 없습니다.'); return; }
+      if (!confirm('"'+(u.name||u.email)+'" 사용자를 삭제할까요? 접근 권한이 제거되며 되돌릴 수 없습니다.')) return;
+      const { error } = await sb.from('users').delete().eq('id', u.id);
+      if (error){ showMsg('삭제 실패: '+error.message+' (users 삭제 정책 SQL이 적용됐는지 확인)'); return; }
+      users = users.filter(function(x){ return x.id!==u.id; });
+      renderRows();
+      showMsg('"'+(u.name||u.email)+'" 삭제됨');
+    };
+
     // 목록 불러오기
     async function loadUsers(){
       const { data, error } = await sb.from('users').select('*').order('created_at', { ascending: true });
@@ -194,6 +243,7 @@
       try { const r = await sb.from('users').select('*').eq('id', session.user.id).single(); p = r.data; } catch(e){}
       if (p && p.role === 'admin'){
         document.getElementById('gate').style.display = 'none';
+        me = p;
         initNav(p);
         loadUsers();
       } else {
