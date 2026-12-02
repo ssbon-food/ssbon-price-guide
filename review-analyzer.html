@@ -156,7 +156,7 @@
     <div class="card">
       <div class="card-title"><span>① 설정 &amp; 리뷰 입력</span><span><button class="btn btn-sm" id="btn-compare">📊 제품 비교</button> <button class="btn btn-sm" id="btn-library">📂 분석 보관함</button></span></div>
       <div class="row">
-        <div class="fl"><label>품목 (가격정책과 별도)</label><div style="display:flex;gap:6px;"><select id="sel-product" style="flex:1;min-width:0;"><option value="">— 품목 선택 —</option></select><button class="btn btn-sm" type="button" id="btn-newproduct">+ 신규</button></div></div>
+        <div class="fl"><label>품목 (가격정책과 별도)</label><div style="display:flex;gap:6px;"><select id="sel-product" style="flex:1;min-width:0;"><option value="">— 품목 선택 —</option></select><button class="btn btn-sm" type="button" id="btn-newproduct">+ 신규</button><button class="btn btn-sm" type="button" id="btn-delproduct" title="선택 품목 삭제">🗑</button></div></div>
         <div class="fl"><label>채널 (자동 인식됨)</label><input type="text" id="in-channel" placeholder="예: 컬리, 쿠팡" /></div>
       </div>
       <div class="keybar">
@@ -207,13 +207,13 @@
 
     <!-- ④ 보고서 -->
     <div class="card" id="result-card" style="display:none;">
-      <div class="card-title"><span>④ 보고서</span><span><button class="btn btn-sm" id="btn-save">💾 내 보관함 저장</button> <button class="btn btn-sm" id="btn-share">📤 전 직원 공유</button></span></div>
+      <div class="card-title"><span>④ 보고서</span><span><button class="btn btn-sm" id="btn-save">💾 내 보관함 저장</button> <button class="btn btn-sm" id="btn-share">📤 전 직원 공유</button> <button class="btn btn-sm" id="btn-close-report">✕ 닫기</button></span></div>
       <div id="report"></div>
     </div>
 
     <!-- ⑤ 비교 -->
     <div class="card" id="compare-card" style="display:none;">
-      <div class="card-title"><span>⑤ 제품 비교</span><button class="btn btn-sm" id="btn-compare2">선택 변경</button></div>
+      <div class="card-title"><span>⑤ 제품 비교</span><span><button class="btn btn-sm" id="btn-compare2">선택 변경</button> <button class="btn btn-sm" id="btn-close-compare">✕ 닫기</button></span></div>
       <div id="compare-body"></div>
     </div>
 
@@ -291,6 +291,14 @@
     const {data,error}=await sb.from('review_products').insert({name:name.trim(),created_by:me.id}).select('id').single();
     if(error){alert('품목 추가 실패: '+(/duplicate|unique/i.test(error.message)?'이미 같은 이름의 품목이 있습니다.':error.message));return;}
     await loadProducts(data.id); flash('✓ 품목 추가됨');
+  });
+  $('btn-delproduct').addEventListener('click',async()=>{
+    const pid=$('sel-product').value; if(!pid){flash('삭제할 품목을 선택하세요');return;}
+    const nm=$('sel-product').selectedOptions[0].text;
+    if(!confirm(`품목 "${nm}"을(를) 삭제할까요? (이 품목으로 저장된 분석/키워드는 남습니다)`))return;
+    const {error}=await sb.from('review_products').delete().eq('id',pid);
+    if(error){alert('삭제 실패: '+error.message);return;}
+    await loadProducts(); flash('✓ 품목 삭제됨');
   });
 
   // 리뷰 파싱
@@ -442,8 +450,11 @@
 
   // 키워드 클릭 → 리뷰 전문 + 하이라이트
   function hl(full,ev){const f=esc(full);if(!ev)return f;const e=esc(ev);const i=f.indexOf(e);if(i<0)return f;return f.slice(0,i)+'<mark>'+f.slice(i,i+e.length)+'</mark>'+f.slice(i+e.length);}
-  function openKwReviews(pol,kw){const list=((lastResult&&lastResult.ev[pol])||{})[kw]||[];$('kw-modal-title').textContent=(pol==='pos'?'긍정':'부정')+' · '+kw+' ('+list.length+'건)';$('kw-modal-body').innerHTML=list.length?list.map(e=>`<div style="padding:10px 0;border-bottom:1px solid var(--line);"><div class="sc-item-sub">#${esc(e.row_no)}</div><div style="font-size:13px;margin-top:4px;line-height:1.7;">${hl(rowText[e.row_no]||e.evidence||'',e.evidence)}</div></div>`).join(''):'<div class="sc-empty">근거 리뷰가 없습니다. (저장된 분석은 원본에서 확인)</div>';$('kw-bg').classList.add('show');}
+  function showReviewModal(title,list,rt){$('kw-modal-title').textContent=title;$('kw-modal-body').innerHTML=list.length?list.map(e=>`<div style="padding:10px 0;border-bottom:1px solid var(--line);"><div class="sc-item-sub">#${esc(e.row_no)}</div><div style="font-size:13px;margin-top:4px;line-height:1.7;">${hl(rt[e.row_no]||e.evidence||'',e.evidence)}</div></div>`).join(''):'<div class="sc-empty">표시할 리뷰가 없습니다. (저장 분석은 본인 저장분만 전문 표시)</div>';$('kw-bg').classList.add('show');}
+  function openKwReviews(pol,kw){const list=((lastResult&&lastResult.ev[pol])||{})[kw]||[];showReviewModal((pol==='pos'?'긍정':'부정')+' · '+kw+' ('+list.length+'건)',list,rowText);}
   $('kw-close').addEventListener('click',()=>$('kw-bg').classList.remove('show'));
+  $('btn-close-report').addEventListener('click',()=>$('result-card').style.display='none');
+  $('btn-close-compare').addEventListener('click',()=>$('compare-card').style.display='none');
   $('kw-bg').addEventListener('click',e=>{if(e.target.id==='kw-bg')$('kw-bg').classList.remove('show');});
 
   // 저장 / 공유
@@ -491,21 +502,27 @@
     $('cmp-go').addEventListener('click',()=>{const sel=[...document.querySelectorAll('[data-cmp]:checked')].map(c=>cmpList[+c.dataset.cmp]);if(sel.length<2){flash('2개 이상 선택하세요');return;}if(sel.length>4){flash('최대 4개까지');return;}$('cmp-bg').classList.remove('show');renderCompare(sel);});
   }
   function pctMap(arr,N){const m={};(arr||[]).forEach(x=>{m[x.keyword]=N?Math.round(x.count/N*100):0;});return m;}
-  function renderCompare(items){
-    const prods=items.map((a,i)=>({label:(a.product_name||'제품'+(i+1))+(a.channel?' · '+a.channel:''),color:PAL[i%PAL.length]}));
-    const legend='<div class="mt8" style="display:flex;gap:14px;flex-wrap:wrap;">'+prods.map(p=>`<span style="font-size:12px;font-weight:600;"><span style="display:inline-block;width:11px;height:11px;border-radius:3px;background:${p.color};margin-right:5px;vertical-align:-1px;"></span>${esc(p.label)}</span>`).join('')+'</div>';
+  function cntMap(arr){const m={};(arr||[]).forEach(x=>{m[x.keyword]=x.count;});return m;}
+  let cmpItems=[],cmpProds=[];
+  async function renderCompare(items){
+    cmpProds=items.map((a,i)=>({label:(a.product_name||'제품'+(i+1))+(a.channel?' · '+a.channel:''),color:PAL[i%PAL.length]}));
+    cmpItems=await Promise.all(items.map(async a=>{const ev={pos:{},neg:{}},rt={};if(a.user_id&&a.id){try{const{data}=await sb.from('review_analysis_items').select('*').eq('analysis_id',a.id);(data||[]).forEach(it=>{ev[it.polarity]=ev[it.polarity]||{};(ev[it.polarity][it.keyword]=ev[it.polarity][it.keyword]||[]).push({row_no:it.row_no,evidence:it.evidence});if(it.review_text)rt[it.row_no]=it.review_text;});}catch(e){}}return{ev,rowText:rt};}));
+    const legend='<div class="mt8" style="display:flex;gap:14px;flex-wrap:wrap;">'+cmpProds.map(p=>`<span style="font-size:12px;font-weight:600;"><span style="display:inline-block;width:11px;height:11px;border-radius:3px;background:${p.color};margin-right:5px;vertical-align:-1px;"></span>${esc(p.label)}</span>`).join('')+'</div>';
     const section=(pol,title)=>{
       const maps=items.map(a=>pctMap((a.summary||{})[pol],(a.summary||{}).analyzedN||a.review_count));
+      const cmaps=items.map(a=>cntMap((a.summary||{})[pol]));
       const kws=new Set();maps.forEach(m=>Object.keys(m).forEach(k=>kws.add(k)));
       if(!kws.size)return `<p class="hint mt12">${title}: 공통 키워드 없음</p>`;
       const arr=[...kws].sort((x,y)=>Math.max(...maps.map(m=>m[y]||0))-Math.max(...maps.map(m=>m[x]||0)));
       let h=`<h4 class="mt12" style="font-size:13px;font-weight:700;color:${pol==='pos'?'var(--good)':'var(--bad)'};">${title}</h4>`;
-      arr.forEach(k=>{h+=`<div style="margin:9px 0;"><div style="font-size:12.5px;font-weight:600;margin-bottom:3px;">${esc(k)}</div>`;items.forEach((a,i)=>{const v=maps[i][k]||0;h+=`<div style="display:flex;align-items:center;gap:8px;margin:2px 0;"><div style="flex:1;max-width:460px;background:var(--line);border-radius:5px;overflow:hidden;height:14px;"><span style="display:block;height:100%;width:${v}%;background:${prods[i].color};"></span></div><span style="font-size:11.5px;color:var(--muted);min-width:34px;">${v}%</span></div>`;});h+='</div>';});
+      arr.forEach(k=>{h+=`<div style="margin:9px 0;"><div style="font-size:12.5px;font-weight:600;margin-bottom:3px;">${esc(k)}</div>`;items.forEach((a,i)=>{const v=maps[i][k]||0,cn=cmaps[i][k]||0;h+=`<div class="cmpbar" data-ci="${i}" data-pol="${pol}" data-kw="${esc(k)}" style="display:flex;align-items:center;gap:8px;margin:2px 0;cursor:pointer;" title="클릭 → 해당 제품 리뷰 보기"><div style="flex:1;max-width:440px;background:var(--line);border-radius:5px;overflow:hidden;height:14px;"><span style="display:block;height:100%;width:${v}%;background:${cmpProds[i].color};"></span></div><span style="font-size:11.5px;color:var(--muted);min-width:74px;">${v}% · ${cn}건</span></div>`;});h+='</div>';});
       return h;
     };
-    $('compare-body').innerHTML=legend+section('pos','긍정 키워드 비교')+section('neg','부정 키워드 비교')+'<p class="hint mt12">※ 비율 = 해당 키워드 언급 리뷰 ÷ 분석대상 리뷰. 같은 키워드 사전으로 분석했을 때 비교가 정확합니다.</p>';
+    $('compare-body').innerHTML=legend+section('pos','긍정 키워드 비교')+section('neg','부정 키워드 비교')+'<p class="hint mt12">※ 비율 = 키워드 언급 리뷰 ÷ 분석대상. 막대를 클릭하면 해당 제품의 리뷰 전문을 볼 수 있습니다(본인 저장분).</p>';
+    document.querySelectorAll('#compare-body .cmpbar').forEach(el=>el.addEventListener('click',()=>openCmpReviews(+el.dataset.ci,el.dataset.pol,el.dataset.kw)));
     $('compare-card').style.display='block';$('compare-card').scrollIntoView({behavior:'smooth'});
   }
+  function openCmpReviews(ci,pol,kw){const d=cmpItems[ci]||{ev:{},rowText:{}};const list=((d.ev||{})[pol]||{})[kw]||[];showReviewModal((cmpProds[ci]?cmpProds[ci].label:'')+' · '+kw+' ('+list.length+'건)',list,d.rowText||{});}
 </script>
 </body>
 </html>
