@@ -249,7 +249,7 @@
 
   const API={mode:'personal',model:'claude-sonnet-5-5',proxyUrl:'',maxTokens:8000,
     async call(system,userText,maxTokens){
-      if(this.mode==='proxy'){const r=await fetch(this.proxyUrl,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({system,user:userText,model:this.model})});if(!r.ok)throw new Error('프록시 오류 '+r.status+': '+(await r.text()));const j=await r.json();return j.text||'';}
+      if(this.mode==='proxy'){const sysStr=Array.isArray(system)?system.map(b=>b.text).join('\n\n'):system;const r=await fetch(this.proxyUrl,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({system:sysStr,user:userText,model:this.model})});if(!r.ok)throw new Error('프록시 오류 '+r.status+': '+(await r.text()));const j=await r.json();return j.text||'';}
       const key=getApiKey();if(!key)throw new Error('개인 API 키를 먼저 저장하세요.');
       const payload=JSON.stringify({model:this.model,max_tokens:maxTokens||this.maxTokens,system,messages:[{role:'user',content:userText}]});
       for(let attempt=0;;attempt++){
@@ -450,27 +450,32 @@
 - 한 리뷰가 여러 키워드 해당 가능.
 - 출력은 오직 JSON 하나만.
 {"items":[{"row_no":번호,"polarity":"pos|neg","keyword":"<목록의 키워드 그대로>","evidence":"발췌"}]}`;
-  const CHUNK=20;
+  const CHUNK=30;
   $('btn-analyze').addEventListener('click',runAnalysis);
   async function runAnalysis(){
     $('error').style.display='none';
     const pid=$('sel-product').value;if(!pid){showErr('품목을 선택하세요.');return;}
     if(!(posKw.length+negKw.length)){showErr('키워드를 먼저 도출/입력하세요.');return;}
     const targets=reviews.filter(r=>r.hasContent);if(!targets.length){showErr('분석할 내용 있는 리뷰가 없습니다.');return;}
+    // 중복 리뷰 제거: 동일 텍스트는 1회만 분류 후 결과 복제(정확도 동일, 속도 향상)
+    const repToRows=new Map(),seenText=new Map(),uniqTargets=[];
+    targets.forEach(r=>{const key=(r.text||'').replace(/\s+/g,' ').trim();if(seenText.has(key)){repToRows.get(seenText.get(key)).push(r.row_no);}else{seenText.set(key,r.row_no);repToRows.set(r.row_no,[r.row_no]);uniqTargets.push(r);}});
     rowText={};reviews.forEach(r=>{rowText[r.row_no]=r.text;});
     if(!getApiKey()){showErr('개인 API 키를 먼저 저장하세요.');return;}
     const btn=$('btn-analyze');btn.disabled=true;const prog=$('progress');prog.style.display='block';$('progwrap').style.display='block';$('progfill').style.width='0%';
     const kwText=`[긍정]\n${posKw.map(k=>'- '+k.keyword).join('\n')||'(없음)'}\n\n[부정]\n${negKw.map(k=>'- '+k.keyword).join('\n')||'(없음)'}`;
     const validPos=new Set(posKw.map(k=>k.keyword)),validNeg=new Set(negKw.map(k=>k.keyword)),allItems=[];
     try{
-      const chunks=[];for(let i=0;i<targets.length;i+=CHUNK)chunks.push(targets.slice(i,i+CHUNK));
-      let done=0,nextIdx=0;const CONC=Math.min(5,chunks.length),errors=[];
-      const upd=()=>{const pct=Math.round(done/chunks.length*100);$('progfill').style.width=pct+'%';prog.textContent=`분석 중... ${done}/${chunks.length} 묶음 (${pct}%)`;};upd();
-      async function worker(){while(nextIdx<chunks.length){const c=nextIdx++;try{const resp=await API.call(CLASS_SYS,`확정 키워드 목록:\n${kwText}\n\n리뷰:\n`+chunks[c].map(r=>`[${r.row_no}] ${r.text}`).join('\n'),16000);parseItems(resp).forEach(it=>{if(it.polarity==='pos'&&!validPos.has(it.keyword))return;if(it.polarity==='neg'&&!validNeg.has(it.keyword))return;if(it.polarity!=='pos'&&it.polarity!=='neg')return;allItems.push(it);});}catch(e){errors.push((c+1)+'묶음: '+(e.message||e));}done++;upd();}}
+      const sysBlocks=[{type:'text',text:CLASS_SYS},{type:'text',text:'확정 키워드 목록:\n'+kwText,cache_control:{type:'ephemeral'}}];
+      const chunks=[];for(let i=0;i<uniqTargets.length;i+=CHUNK)chunks.push(uniqTargets.slice(i,i+CHUNK));
+      let done=0,nextIdx=0;const CONC=Math.min(6,chunks.length),errors=[];
+      const upd=()=>{const pct=Math.round(done/chunks.length*100);$('progfill').style.width=pct+'%';prog.textContent=`분석 중... ${done}/${chunks.length} 묶음 (${pct}%) · 고유 ${uniqTargets.length}/${targets.length}건`;};upd();
+      async function worker(){while(nextIdx<chunks.length){const c=nextIdx++;try{const resp=await API.call(sysBlocks,'리뷰:\n'+chunks[c].map(r=>`[${r.row_no}] ${r.text}`).join('\n'),16000);parseItems(resp).forEach(it=>{if(it.polarity==='pos'&&!validPos.has(it.keyword))return;if(it.polarity==='neg'&&!validNeg.has(it.keyword))return;if(it.polarity!=='pos'&&it.polarity!=='neg')return;allItems.push(it);});}catch(e){errors.push((c+1)+'묶음: '+(e.message||e));}done++;upd();}}
       await Promise.all(Array.from({length:CONC},()=>worker()));
       if(!allItems.length)throw new Error('분석 결과가 비었습니다.'+(errors.length?'\n'+errors[0]:''));
       if(errors.length)flash('일부 묶음 실패 '+errors.length+'건 — 나머지는 표시됩니다');
-      lastResult=aggregate(allItems,targets.length,pid);
+      const expanded=[];allItems.forEach(it=>{const rows=repToRows.get(it.row_no)||[it.row_no];rows.forEach(rn=>expanded.push(Object.assign({},it,{row_no:rn})));});
+      lastResult=aggregate(expanded,targets.length,pid);
       $('progfill').style.width='100%';renderReport(lastResult);prog.style.display='none';$('progwrap').style.display='none';
       $('result-card').style.display='block';$('result-card').scrollIntoView({behavior:'smooth'});
     }catch(e){prog.style.display='none';$('progwrap').style.display='none';showErr(e.message||String(e));}finally{btn.disabled=false;}
