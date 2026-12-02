@@ -450,7 +450,7 @@
 - 한 리뷰가 여러 키워드 해당 가능.
 - 출력은 오직 JSON 하나만.
 {"items":[{"row_no":번호,"polarity":"pos|neg","keyword":"<목록의 키워드 그대로>","evidence":"발췌"}]}`;
-  const CHUNK=30;
+  const CHUNK=20;
   $('btn-analyze').addEventListener('click',runAnalysis);
   async function runAnalysis(){
     $('error').style.display='none';
@@ -468,7 +468,7 @@
     try{
       const sysBlocks=[{type:'text',text:CLASS_SYS},{type:'text',text:'확정 키워드 목록:\n'+kwText,cache_control:{type:'ephemeral'}}];
       const chunks=[];for(let i=0;i<uniqTargets.length;i+=CHUNK)chunks.push(uniqTargets.slice(i,i+CHUNK));
-      let done=0,nextIdx=0;const CONC=Math.min(24,chunks.length),errors=[];
+      let done=0,nextIdx=0;const CONC=Math.min(40,chunks.length),errors=[];
       const upd=()=>{const pct=Math.round(done/chunks.length*100);$('progfill').style.width=pct+'%';prog.textContent=`분석 중... ${done}/${chunks.length} 묶음 (${pct}%) · 고유 ${uniqTargets.length}/${targets.length}건`;};upd();
       async function worker(){while(nextIdx<chunks.length){const c=nextIdx++;try{const resp=await API.call(sysBlocks,'리뷰:\n'+chunks[c].map(r=>`[${r.row_no}] ${r.text}`).join('\n'),16000);parseItems(resp).forEach(it=>{if(it.polarity==='pos'&&!validPos.has(it.keyword))return;if(it.polarity==='neg'&&!validNeg.has(it.keyword))return;if(it.polarity!=='pos'&&it.polarity!=='neg')return;allItems.push(it);});}catch(e){errors.push((c+1)+'묶음: '+(e.message||e));}done++;upd();}}
       await Promise.all(Array.from({length:CONC},()=>worker()));
