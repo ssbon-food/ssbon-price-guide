@@ -122,7 +122,7 @@
       </div>
       <div class="ssbon-navg">
         <button type="button" class="ssbon-navg-btn" data-grp="review">리뷰분석<span class="ssbon-caret">▾</span></button>
-        <div class="ssbon-navg-menu"><a href="review-analyzer.html" data-nav="review-analyzer.html">리뷰 분석기</a></div>
+        <div class="ssbon-navg-menu"><a href="review-analyzer.html" data-nav="review-analyzer.html">리뷰 분석기</a><a href="review-analyzer.html?view=compare">리뷰 비교</a><a href="review-analyzer.html?view=keywords">키워드 사전</a><a href="review-analyzer.html?view=library">분석 보관함</a></div>
       </div>
     </div>
     <div class="ssbon-nav-right">
@@ -154,7 +154,7 @@
 
     <!-- ① 설정 & 리뷰 입력 -->
     <div class="card">
-      <div class="card-title"><span>① 설정 &amp; 리뷰 입력</span><span><button class="btn btn-sm" id="btn-compare">📊 제품 비교</button> <button class="btn btn-sm" id="btn-library">📂 분석 보관함</button></span></div>
+      <div class="card-title"><span>① 설정 &amp; 리뷰 입력</span></div>
       <div class="row">
         <div class="fl"><label>품목 (가격정책과 별도)</label><div style="display:flex;gap:6px;"><select id="sel-product" style="flex:1;min-width:0;"><option value="">— 품목 선택 —</option></select><button class="btn btn-sm" type="button" id="btn-newproduct">+ 신규</button><button class="btn btn-sm" type="button" id="btn-delproduct" title="선택 품목 삭제">🗑</button></div></div>
         <div class="fl"><label>채널 (자동 인식됨)</label><input type="text" id="in-channel" placeholder="예: 컬리, 쿠팡" /></div>
@@ -213,7 +213,7 @@
 
     <!-- ⑤ 비교 -->
     <div class="card" id="compare-card" style="display:none;">
-      <div class="card-title"><span>⑤ 제품 비교</span><span><button class="btn btn-sm" id="btn-compare2">선택 변경</button> <button class="btn btn-sm" id="btn-close-compare">✕ 닫기</button></span></div>
+      <div class="card-title"><span>⑤ 리뷰 비교</span><span><button class="btn btn-sm" id="btn-compare2">선택 변경</button> <button class="btn btn-sm" id="btn-close-compare">✕ 닫기</button></span></div>
       <div id="compare-body"></div>
     </div>
 
@@ -232,7 +232,7 @@
 </div></div>
 <!-- 제품 비교 선택 -->
 <div class="modal-bg" id="cmp-bg"><div class="modal">
-  <div class="modal-head"><h3>제품 비교 — 분석 선택</h3><button class="btn btn-sm" id="cmp-close">닫기</button></div>
+  <div class="modal-head"><h3>리뷰 비교 — 분석 선택</h3><button class="btn btn-sm" id="cmp-close">닫기</button></div>
   <div class="modal-body" id="cmp-body"></div>
 </div></div>
 <div class="modal-bg" id="kw-bg"><div class="modal"><div class="modal-head"><h3 id="kw-modal-title">키워드 리뷰</h3><button class="btn btn-sm" id="kw-close">닫기</button></div><div class="modal-body" id="kw-modal-body"></div></div></div>
@@ -276,9 +276,16 @@
   (async function guard(){
     const {data:{session}}=await sb.auth.getSession(); if(!session){location.href='./index.html';return;}
     let p=null; try{const r=await sb.from('users').select('*').eq('id',session.user.id).single();p=r.data;}catch(e){}
-    if(p&&p.is_active&&p.role!=='pending'){me=p;canEdit=(p.role==='master'||p.role==='admin');$('authGate').style.display='none';$('app').style.display='block';initNav(p);refreshKeyStatus();await loadProducts();}
+    if(p&&p.is_active&&p.role!=='pending'){me=p;canEdit=(p.role==='master'||p.role==='admin');$('authGate').style.display='none';$('app').style.display='block';initNav(p);refreshKeyStatus();await loadProducts();initViewNav();}
     else{$('gateMsg').textContent='승인 대기 중입니다';$('gateSub').textContent='관리자 승인이 완료되면 이용할 수 있습니다.';$('gateBtn').style.display='inline-block';}
   })();
+
+  // 상단 [리뷰분석] 메뉴 → 창 열기
+  function openView(v){ if(v==='compare')openCmpModal(); else if(v==='keywords')openSetModal(); else if(v==='library'){$('lib-bg').classList.add('show');selectTab('mine');} }
+  function initViewNav(){
+    document.querySelectorAll('.ssbon-navg-menu a[href*="view="]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();openView(new URL(a.href,location.href).searchParams.get('view'));}));
+    const iv=new URLSearchParams(location.search).get('view'); if(iv) setTimeout(()=>openView(iv),0);
+  }
 
   // 품목 (review_products)
   async function loadProducts(selectId){
@@ -476,7 +483,6 @@
   });
 
   // 보관함
-  $('btn-library').addEventListener('click',()=>{$('lib-bg').classList.add('show');selectTab('mine');});
   $('lib-close').addEventListener('click',()=>$('lib-bg').classList.remove('show'));
   $('lib-bg').addEventListener('click',e=>{if(e.target.id==='lib-bg')$('lib-bg').classList.remove('show');});
   document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>selectTab(b.dataset.tab)));
@@ -488,7 +494,6 @@
 
   // ⑤ 제품 비교
   const PAL=['#2f7d4f','#2563eb','#b4441f','#9a7b1f'];
-  $('btn-compare').addEventListener('click',openCmpModal);
   $('btn-compare2').addEventListener('click',openCmpModal);
   $('cmp-close').addEventListener('click',()=>$('cmp-bg').classList.remove('show'));
   $('cmp-bg').addEventListener('click',e=>{if(e.target.id==='cmp-bg')$('cmp-bg').classList.remove('show');});
