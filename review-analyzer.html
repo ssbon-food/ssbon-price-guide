@@ -108,16 +108,38 @@
 </head>
 <body>
 
-<nav class="ssbon-nav">
+<nav class="ssbon-nav"><style>
+.ssbon-navg{position:relative;display:inline-block;}
+.ssbon-navg-btn{font-family:inherit;font-size:13px;font-weight:600;color:#6b7770;background:transparent;border:none;padding:6px 11px;border-radius:8px;cursor:pointer;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;}
+.ssbon-navg-btn:hover,.ssbon-navg.open .ssbon-navg-btn{background:#f0f3f0;color:#1d2620;}
+.ssbon-navg-btn.active{background:#e7f2ec;color:#2f7d4f;}
+.ssbon-beta{font-size:10px;font-weight:700;color:#9a7b1f;background:#f6efd8;padding:1px 5px;border-radius:10px;}
+.ssbon-caret{font-size:9px;opacity:.6;}
+.ssbon-navg-menu{position:absolute;top:100%;left:0;margin-top:4px;background:#fff;border:1px solid #e3e8e3;border-radius:10px;box-shadow:0 8px 24px rgba(20,40,30,.14);padding:6px;min-width:168px;display:none;z-index:200;}
+.ssbon-navg.open .ssbon-navg-menu{display:block;}
+.ssbon-navg-menu a{display:block;text-decoration:none;font-size:13px;font-weight:600;color:#6b7770;padding:7px 10px;border-radius:7px;white-space:nowrap;}
+.ssbon-navg-menu a:hover{background:#f0f3f0;color:#1d2620;}
+.ssbon-navg-menu a.active{background:#e7f2ec;color:#2f7d4f;}
+</style>
   <div class="ssbon-nav-inner">
-    <a class="ssbon-nav-brand" href="simulator.html"><span class="ssbon-nav-dot"></span>순수본 가격도구</a>
+    <a class="ssbon-nav-brand" href="simulator.html"><span class="ssbon-nav-dot"></span>연구개발팀 업무도구</a>
     <div class="ssbon-nav-links">
-      <a href="simulator.html" data-nav="simulator.html">가격 시뮬레이터</a>
-      <a href="pricing.html" data-nav="pricing.html">가격정책</a>
-      <a href="products.html" data-nav="products.html">상품 마스터</a>
-      <a href="channels.html" data-nav="channels.html">채널 마스터</a>
-      <a href="freight.html" data-nav="freight.html">운반비 마스터</a>
-      <a href="review-analyzer.html" data-nav="review-analyzer.html">리뷰 분석기</a>
+      <div class="ssbon-navg">
+        <button type="button" class="ssbon-navg-btn" data-grp="price">가격정책 <span class="ssbon-beta">Beta</span><span class="ssbon-caret">▾</span></button>
+        <div class="ssbon-navg-menu">
+          <a href="simulator.html" data-nav="simulator.html">가격 시뮬레이터</a>
+          <a href="pricing.html" data-nav="pricing.html">가격정책</a>
+          <a href="products.html" data-nav="products.html">상품 마스터</a>
+          <a href="channels.html" data-nav="channels.html">채널 마스터</a>
+          <a href="freight.html" data-nav="freight.html">운반비 마스터</a>
+        </div>
+      </div>
+      <div class="ssbon-navg">
+        <button type="button" class="ssbon-navg-btn" data-grp="review">리뷰분석<span class="ssbon-caret">▾</span></button>
+        <div class="ssbon-navg-menu">
+          <a href="review-analyzer.html" data-nav="review-analyzer.html">리뷰 분석기</a>
+        </div>
+      </div>
     </div>
     <div class="ssbon-nav-right">
       <span class="ssbon-who" id="nav-who"></span>
@@ -126,6 +148,20 @@
       <button class="ssbon-nav-btn" id="nav-logout-btn" style="display:none;">로그아웃</button>
     </div>
   </div>
+<script>
+(function(){
+  var page=location.pathname.split('/').pop()||'index.html';
+  document.querySelectorAll('.ssbon-navg').forEach(function(g){
+    var btn=g.querySelector('.ssbon-navg-btn'), menu=g.querySelector('.ssbon-navg-menu');
+    var cur=menu.querySelector('a[data-nav="'+page+'"]');
+    if(cur){ btn.classList.add('active'); cur.classList.add('active'); }
+    btn.addEventListener('click',function(e){ e.stopPropagation(); var open=g.classList.contains('open'); document.querySelectorAll('.ssbon-navg').forEach(function(x){x.classList.remove('open');}); if(!open)g.classList.add('open'); });
+    g.addEventListener('mouseenter',function(){ g.classList.add('open'); });
+    g.addEventListener('mouseleave',function(){ g.classList.remove('open'); });
+  });
+  document.addEventListener('click',function(){ document.querySelectorAll('.ssbon-navg').forEach(function(x){x.classList.remove('open');}); });
+})();
+</script>
 </nav>
 <script>
   (function(){
