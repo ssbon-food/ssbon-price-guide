@@ -259,6 +259,7 @@
   $('btn-savekey').addEventListener('click',()=>{const v=$('in-apikey').value.trim();if(!v){flash('키를 입력하세요');return;}localStorage.setItem(KEY_LS,v);$('in-apikey').value='';refreshKeyStatus();flash('✓ 키 저장됨');});
   $('btn-clearkey').addEventListener('click',()=>{localStorage.removeItem(KEY_LS);refreshKeyStatus();flash('키 삭제됨');});
   function extractJSON(text){let t=(text||'').trim();t=t.replace(/^```(?:json)?/i,'').replace(/```$/,'').trim();const s=t.indexOf('{'),e=t.lastIndexOf('}');if(s>=0&&e>s)t=t.slice(s,e+1);return JSON.parse(t);}
+  function parseItems(text){ try{const j=extractJSON(text);if(Array.isArray(j.items))return j.items;}catch(e){} const out=[];const i=text.indexOf('"items"');const region=i>=0?text.slice(i):text;const re=/\{[^{}]*\}/g;let m;while((m=re.exec(region))){try{const o=JSON.parse(m[0]);if(o&&o.keyword&&o.polarity)out.push(o);}catch(_){}} return out; }
 
   let me=null,canEdit=false,allProducts=[];
   let reviews=[], posKw=[], negKw=[], lastResult=null;
@@ -383,12 +384,12 @@
   const CLASS_SYS=`당신은 한국어 리뷰 분류 분석가입니다. 아래 '확정 키워드 목록'에 있는 키워드로만 각 리뷰를 분류합니다. 목록에 없는 키워드는 만들지 마세요.
 규칙:
 - 각 리뷰를 직접 읽고 해당하는 긍정/부정 키워드를 고릅니다. 해당 없으면 비웁니다.
-- 모든 분류에 근거(evidence): 리뷰에서 실제 발췌. 추정 금지.
+- 모든 분류에 근거(evidence): 리뷰에서 실제 발췌(핵심만 20자 이내, 길게 쓰지 말 것). 추정 금지.
 - 문맥/형태소 주의: "~없이","~않아서","~않고" 뒤 긍정이면 부정 분류 금지. (예: "비린내 없이 깔끔"→부정 아님, "짜지 않아서 좋아요"→긍정) 애매하면 부정 안 붙임(보수적).
 - 한 리뷰가 여러 키워드 해당 가능.
 - 출력은 오직 JSON 하나만.
 {"items":[{"row_no":번호,"polarity":"pos|neg","keyword":"<목록의 키워드 그대로>","evidence":"발췌"}]}`;
-  const CHUNK=40;
+  const CHUNK=20;
   $('btn-analyze').addEventListener('click',runAnalysis);
   async function runAnalysis(){
     $('error').style.display='none';
@@ -404,8 +405,9 @@
       for(let c=0;c<chunks.length;c++){
         {const pct=Math.round(c/chunks.length*100);$('progfill').style.width=pct+'%';prog.textContent=`분석 중... ${Math.min(c*CHUNK,targets.length)}/${targets.length}건 (${pct}%)`;}
         const resp=await API.call(CLASS_SYS,`확정 키워드 목록:\n${kwText}\n\n리뷰:\n`+chunks[c].map(r=>`[${r.row_no}] ${r.text}`).join('\n'));
-        let j;try{j=extractJSON(resp);}catch(e){throw new Error('응답 파싱 실패('+(c+1)+'묶음): '+e.message+'\n'+resp.slice(0,300));}
-        (j.items||[]).forEach(it=>{if(it.polarity==='pos'&&!validPos.has(it.keyword))return;if(it.polarity==='neg'&&!validNeg.has(it.keyword))return;if(it.polarity!=='pos'&&it.polarity!=='neg')return;allItems.push(it);});
+        const its=parseItems(resp);
+        if(!its.length)throw new Error('응답 파싱 실패('+(c+1)+'묶음). 다시 시도해주세요.\n'+resp.slice(0,200));
+        its.forEach(it=>{if(it.polarity==='pos'&&!validPos.has(it.keyword))return;if(it.polarity==='neg'&&!validNeg.has(it.keyword))return;if(it.polarity!=='pos'&&it.polarity!=='neg')return;allItems.push(it);});
       }
       lastResult=aggregate(allItems,targets.length,pid);
       $('progfill').style.width='100%';renderReport(lastResult);prog.style.display='none';$('progwrap').style.display='none';
