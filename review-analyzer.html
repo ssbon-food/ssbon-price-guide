@@ -333,18 +333,32 @@
       }
     }
     const lines=text.split(/\r?\n/);
-    const headerRe=/^\s*(\d+)\.\s+(\d{4}[-.]\d{1,2}[-.]\d{1,2})\s*\|\s*([^|]*?)\s*\|\s*(.*)$/;
+    const numRe=/^\s*\d+\.\s+(.*\|.*)$/;
+    const dateRe=/(\d{4})[-.\s]+(\d{1,2})[-.\s]+(\d{1,2})/;
     const metaRe=/^\s*\[\s*(상품|채널|총|날짜|기간)\s*[:\]]/;
+    function parseHeader(rest,curCh){
+      const h={date:'',author:'',option:'',channel:curCh,rating:null};
+      rest.split('|').map(x=>x.trim()).filter(Boolean).forEach(f=>{
+        let m;
+        if(/^옵션\s*[:：]/.test(f)){h.option=f.replace(/^옵션\s*[:：]\s*/,'').trim();}
+        else if(/^비고\s*[:：]/.test(f)){/* 작성자 속성/태그 — 분석 텍스트에서 제외 */}
+        else if(!h.date&&(m=f.match(dateRe))){h.date=`${m[1]}-${String(m[2]).padStart(2,'0')}-${String(m[3]).padStart(2,'0')}`;}
+        else if(h.rating==null&&(m=f.match(/(?:⭐|★|별점|평점)\s*([0-5](?:\.\d)?)/))){h.rating=Number(m[1]);}
+        else if(h.rating==null&&/^[1-5](?:\.\d)?$/.test(f)){h.rating=Number(f);}
+        else if(!h.author){h.author=f;}
+      });
+      return h;
+    }
     let curCh='',out=[],cur=null,structured=false;
     for(const raw of lines){const line=raw.replace(/\s+$/,'');
       if(metaRe.test(line)){const cm=line.match(/\[\s*채널\s*:\s*([^\]]+)\]/);if(cm)curCh=cm[1].trim();continue;}
-      const hm=line.match(headerRe);
-      if(hm){structured=true;if(cur)out.push(cur);cur={date:hm[2],author:(hm[3]||'').trim(),option:(hm[4]||'').replace(/^옵션\s*:\s*/,'').trim(),channel:curCh,textLines:[]};}
+      const hm=line.match(numRe);
+      if(hm&&dateRe.test(hm[1])){structured=true;if(cur)out.push(cur);cur=parseHeader(hm[1],curCh);cur.textLines=[];}
       else if(cur){if(line.trim())cur.textLines.push(line.trim());}
     }
     if(cur)out.push(cur);
     let rv;
-    if(structured){rv=out.map((r,i)=>({row_no:i+1,date:r.date,author:r.author,channel:r.channel,option:r.option,rating:null,text:r.textLines.join(' ').trim()}));}
+    if(structured){rv=out.map((r,i)=>({row_no:i+1,date:r.date,author:r.author,channel:r.channel,option:r.option,rating:r.rating,text:r.textLines.join(' ').trim()}));}
     else{let n=0;rv=[];for(const raw of lines){const line=raw.trim();if(!line||metaRe.test(line))continue;if(n===0&&/^(평점|별점|리뷰|내용|rating|review|날짜|작성자)/i.test(line))continue;let rating=null,body=line;const mm=line.match(/^(\d(?:\.\d)?)[\t,\s]+(.+)$/);if(mm&&Number(mm[1])>=1&&Number(mm[1])<=5){rating=Number(mm[1]);body=mm[2].trim();}n++;rv.push({row_no:n,date:'',author:'',channel:'',option:'',rating,text:body});}}
     rv.forEach(r=>{r.hasContent=hasContentText(r.text);r.trial=TRIAL_RE.test(r.text);});
     return {reviews:rv};
