@@ -112,7 +112,7 @@
       </div>
       <div class="ssbon-navg">
         <button type="button" class="ssbon-navg-btn" data-grp="review">리뷰분석<span class="ssbon-caret">▾</span></button>
-        <div class="ssbon-navg-menu"><a href="review-analyzer.html" data-nav="review-analyzer.html">리뷰 분석기</a><a href="review-compare.html" data-nav="review-compare.html">리뷰 비교</a><a href="review-keywords.html" data-nav="review-keywords.html">키워드 사전</a><a href="review-library.html" data-nav="review-library.html">분석 보관함</a></div>
+        <div class="ssbon-navg-menu"><a href="review-analyzer.html" data-nav="review-analyzer.html">리뷰 분석기</a><a href="review-compare.html" data-nav="review-compare.html">리뷰 비교</a><a href="review-keywords.html" data-nav="review-keywords.html">키워드 사전</a><a href="review-library.html" data-nav="review-library.html">보고서 보관함</a></div>
       </div>
     </div>
     <div class="ssbon-nav-right">
@@ -152,7 +152,7 @@
   function flash(t){const f=$('flash');f.textContent=t;f.classList.add('show');setTimeout(()=>f.classList.remove('show'),2200);}
   function when(s){try{return new Date(s).toLocaleString('ko-KR',{year:'numeric',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});}catch(e){return '';}}
   function hl(full,ev){const f=esc(full);if(!ev)return f;const e=esc(ev);const i=f.indexOf(e);if(i<0)return f;return f.slice(0,i)+'<mark>'+f.slice(i,i+e.length)+'</mark>'+f.slice(i+e.length);}
-  function showReviewModal(title,list,rt){$('kw-modal-title').textContent=title;$('kw-modal-body').innerHTML=list.length?list.map(e=>`<div style="padding:10px 0;border-bottom:1px solid var(--line);"><div class="sc-item-sub">#${esc(e.row_no)}</div><div style="font-size:13px;margin-top:4px;line-height:1.7;">${hl(rt[e.row_no]||e.evidence||'',e.evidence)}</div></div>`).join(''):'<div class="sc-empty">표시할 리뷰가 없습니다. (저장 분석은 본인 저장분만 전문 표시)</div>';$('kw-bg').classList.add('show');}
+  function showReviewModal(title,list,rt){$('kw-modal-title').textContent=title;$('kw-modal-body').innerHTML=list.length?list.map(e=>`<div style="padding:10px 0;border-bottom:1px solid var(--line);"><div class="sc-item-sub">#${esc(e.row_no)}</div><div style="font-size:13px;margin-top:4px;line-height:1.7;">${hl(rt[e.row_no]||e.evidence||'',e.evidence)}</div></div>`).join(''):'<div class="sc-empty">표시할 리뷰가 없습니다. (보관함 보고서는 내가 저장한 것만 리뷰 전문 표시)</div>';$('kw-bg').classList.add('show');}
   (function(){var k=$('kw-close');if(k){k.addEventListener('click',()=>$('kw-bg').classList.remove('show'));$('kw-bg').addEventListener('click',e=>{if(e.target.id==='kw-bg')$('kw-bg').classList.remove('show');});}})();
   let me=null,canEdit=false;
   function initNav(u){var w=$('nav-who');if(w)w.textContent=(u.name||u.email||'');var r=$('nav-role');if(r){r.textContent=u.role||'';r.style.display='inline';}var ab=$('nav-admin-btn');if(ab)ab.style.display=(u.role==='admin')?'inline-block':'none';var lo=$('nav-logout-btn');if(lo){lo.style.display='inline-block';lo.onclick=async function(){await sb.auth.signOut();location.href='index.html';};}}
@@ -187,7 +187,7 @@
   async function pageInit(){loadSets();}
 </script>
 <script>
-(function(){var BUILD='1.14.0';fetch('version.json',{cache:'no-store'}).then(function(r){return r.json();}).then(function(v){var e=document.getElementById('app-ver');if(!e){e=document.createElement('div');e.id='app-ver';e.style.cssText='position:fixed;right:8px;bottom:6px;font-size:11px;color:#8b95a1;background:rgba(255,255,255,.85);padding:2px 7px;border-radius:8px;z-index:9999;';document.body.appendChild(e);}var L=v.version,fresh=location.pathname+'?v='+encodeURIComponent(L)+location.hash;if(L&&L!==BUILD){var k='ssbon-reload-'+L,tried=null;try{tried=sessionStorage.getItem(k);}catch(_){}if(!tried){try{sessionStorage.setItem(k,'1');}catch(_){}location.replace(fresh);return;}e.innerHTML='v'+BUILD+' · <a href="'+fresh+'" style="color:#e42939;font-weight:700;text-decoration:none;">↻ 새 버전 v'+L+' — 새로고침</a>';}else{e.textContent='v'+BUILD+(v.date?' · '+v.date:'');}if(v.note)e.title=v.note;}).catch(function(){});})();
+(function(){var BUILD='1.15.0';fetch('version.json',{cache:'no-store'}).then(function(r){return r.json();}).then(function(v){var e=document.getElementById('app-ver');if(!e){e=document.createElement('div');e.id='app-ver';e.style.cssText='position:fixed;right:8px;bottom:6px;font-size:11px;color:#8b95a1;background:rgba(255,255,255,.85);padding:2px 7px;border-radius:8px;z-index:9999;';document.body.appendChild(e);}var L=v.version,fresh=location.pathname+'?v='+encodeURIComponent(L)+location.hash;if(L&&L!==BUILD){var k='ssbon-reload-'+L,tried=null;try{tried=sessionStorage.getItem(k);}catch(_){}if(!tried){try{sessionStorage.setItem(k,'1');}catch(_){}location.replace(fresh);return;}e.innerHTML='v'+BUILD+' · <a href="'+fresh+'" style="color:#e42939;font-weight:700;text-decoration:none;">↻ 새 버전 v'+L+' — 새로고침</a>';}else{e.textContent='v'+BUILD+(v.date?' · '+v.date:'');}if(v.note)e.title=v.note;}).catch(function(){});})();
 </script>
 </body>
 </html>
