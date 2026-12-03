@@ -11,21 +11,19 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>사용자 관리 · 순수본</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/sun-typeface/SUIT@2/fonts/variable/woff2/SUIT-Variable.css" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
-    :root { --bg:#f4f1ea; --ink:#2b2620; --muted:#8a8073; --line:#e2dccf;
-      --accent:#3f6b46; --accent-dk:#2d4e32; --card:#ffffff; --field:#fbf9f4; --warn:#9a7b1f; --warn-bg:#f6efd8; }
+    :root { --bg:#f2f4f6; --ink:#191f28; --muted:#6b7684; --line:#e5e8eb;
+      --accent:#3182f6; --accent-dk:#1b64da; --card:#ffffff; --field:#f9fafb; --warn:#9a7b1f; --warn-bg:#f6efd8; }
     * { box-sizing:border-box; margin:0; padding:0; }
-    body { font-family:'IBM Plex Sans KR', sans-serif; background:var(--bg); color:var(--ink);
+    body { font-family:var(--font); background:var(--bg); color:var(--ink);
       background-image:radial-gradient(var(--line) 1px, transparent 1px); background-size:22px 22px;
       padding:32px 20px 60px; line-height:1.5; }
     .wrap { max-width:920px; margin:0 auto; }
     .topbar { display:flex; justify-content:space-between; align-items:center; margin-bottom:24px; }
     .eyebrow { font-size:12px; letter-spacing:0.14em; text-transform:uppercase; color:var(--accent); font-weight:600; }
-    h1 { font-family:'Gowun Batang', serif; font-size:28px; margin-top:4px; }
+    h1 { font-family:var(--font); font-size:28px; margin-top:4px; }
     .link { font-size:13px; font-weight:600; color:var(--accent); text-decoration:none; border:1px solid var(--line);
       background:var(--card); border-radius:8px; padding:9px 14px; }
     .panel { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:10px 18px 18px;
@@ -43,41 +41,42 @@
     .btn.ghost { background:transparent; color:var(--accent); }
     .msg { margin-top:16px; font-size:13px; color:var(--accent-dk); min-height:18px; }
     #gate { position:fixed; inset:0; z-index:9999; background:var(--bg); display:flex; align-items:center; justify-content:center; text-align:center; padding:24px; }
-    #gate p { font-family:'Gowun Batang',serif; font-size:20px; }
+    #gate p { font-family:var(--font); font-size:20px; }
     /* ── 공통 NAV ── */
-  .ssbon-nav{background:#fff;border-bottom:1px solid #e3e8e3;position:sticky;top:0;z-index:100;}
+  .ssbon-nav{background:#fff;border-bottom:1px solid #e5e8eb;position:sticky;top:0;z-index:100;}
   .ssbon-nav-inner{max-width:1400px;margin:0 auto;padding:0 20px;height:52px;display:flex;align-items:center;}
-  .ssbon-nav-brand{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:#1d2620;white-space:nowrap;margin-right:24px;text-decoration:none;}
-  .ssbon-nav-dot{width:8px;height:8px;border-radius:50%;background:#2f7d4f;display:inline-block;flex-shrink:0;}
+  .ssbon-nav-brand{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:#191f28;white-space:nowrap;margin-right:24px;text-decoration:none;}
+  .ssbon-nav-dot{width:8px;height:8px;border-radius:50%;background:#3182f6;display:inline-block;flex-shrink:0;}
   .ssbon-nav-links{display:flex;gap:2px;flex:1;}
-  .ssbon-nav-links a{text-decoration:none;font-size:13px;font-weight:600;color:#6b7770;padding:6px 12px;border-radius:8px;transition:.12s;white-space:nowrap;}
-  .ssbon-nav-links a:hover{background:#f0f3f0;color:#1d2620;}
-  .ssbon-nav-links a.active{background:#e7f2ec;color:#2f7d4f;}
+  .ssbon-nav-links a{text-decoration:none;font-size:13px;font-weight:600;color:#6b7684;padding:6px 12px;border-radius:8px;transition:.12s;white-space:nowrap;}
+  .ssbon-nav-links a:hover{background:#f2f4f6;color:#191f28;}
+  .ssbon-nav-links a.active{background:#e8f3ff;color:#3182f6;}
   .ssbon-nav-right{margin-left:auto;display:flex;align-items:center;gap:8px;padding-left:16px;}
-  .ssbon-who{font-size:12px;color:#6b7770;white-space:nowrap;}
-  .ssbon-role{background:#e7f2ec;color:#2f7d4f;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;}
-  .ssbon-nav-btn{font-family:inherit;font-size:12px;font-weight:600;padding:5px 12px;border-radius:8px;cursor:pointer;color:#2f7d4f;background:#fff;border:1px solid #e3e8e3;}
-  .ssbon-nav-btn:hover{background:#f0f3f0;}
-  .ssbon-nav-btn.primary{color:#fff;background:#2f7d4f;border-color:#2f7d4f;}
-  .ssbon-nav-btn.primary:hover{background:#266a42;}
+  .ssbon-who{font-size:12px;color:#6b7684;white-space:nowrap;}
+  .ssbon-role{background:#e8f3ff;color:#3182f6;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;}
+  .ssbon-nav-btn{font-family:inherit;font-size:12px;font-weight:600;padding:5px 12px;border-radius:8px;cursor:pointer;color:#3182f6;background:#fff;border:1px solid #e5e8eb;}
+  .ssbon-nav-btn:hover{background:#f2f4f6;}
+  .ssbon-nav-btn.primary{color:#fff;background:#3182f6;border-color:#3182f6;}
+  .ssbon-nav-btn.primary:hover{background:#1b64da;}
   </style>
+  <link rel="stylesheet" href="theme.css" />
 </head>
 <body>
 <nav class="ssbon-nav"><style>
 .ssbon-navg{position:relative;display:inline-block;}
-.ssbon-navg-btn{font-family:inherit;font-size:13px;font-weight:600;color:#6b7770;background:transparent;border:none;padding:6px 11px;border-radius:8px;cursor:pointer;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;}
-.ssbon-navg-btn:hover,.ssbon-navg.open .ssbon-navg-btn{background:#f0f3f0;color:#1d2620;}
-.ssbon-navg-btn.active{background:#e7f2ec;color:#2f7d4f;}
+.ssbon-navg-btn{font-family:inherit;font-size:13px;font-weight:600;color:#6b7684;background:transparent;border:none;padding:6px 11px;border-radius:8px;cursor:pointer;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;}
+.ssbon-navg-btn:hover,.ssbon-navg.open .ssbon-navg-btn{background:#f2f4f6;color:#191f28;}
+.ssbon-navg-btn.active{background:#e8f3ff;color:#3182f6;}
 .ssbon-beta{font-size:10px;font-weight:700;color:#9a7b1f;background:#f6efd8;padding:1px 5px;border-radius:10px;}
 .ssbon-caret{font-size:9px;opacity:.6;}
-.ssbon-navg-menu{position:absolute;top:100%;left:0;margin-top:0;padding-top:6px;background:#fff;border:1px solid #e3e8e3;border-radius:10px;box-shadow:0 8px 24px rgba(20,40,30,.14);padding:6px;min-width:168px;display:none;z-index:200;}
+.ssbon-navg-menu{position:absolute;top:100%;left:0;margin-top:0;padding-top:6px;background:#fff;border:1px solid #e5e8eb;border-radius:10px;box-shadow:0 8px 24px rgba(20,40,30,.14);padding:6px;min-width:168px;display:none;z-index:200;}
 .ssbon-navg.open .ssbon-navg-menu{display:block;}
-.ssbon-navg-menu a{display:block;text-decoration:none;font-size:13px;font-weight:600;color:#6b7770;padding:7px 10px;border-radius:7px;white-space:nowrap;}
-.ssbon-navg-menu a:hover{background:#f0f3f0;color:#1d2620;}
-.ssbon-navg-menu a.active{background:#e7f2ec;color:#2f7d4f;}
+.ssbon-navg-menu a{display:block;text-decoration:none;font-size:13px;font-weight:600;color:#6b7684;padding:7px 10px;border-radius:7px;white-space:nowrap;}
+.ssbon-navg-menu a:hover{background:#f2f4f6;color:#191f28;}
+.ssbon-navg-menu a.active{background:#e8f3ff;color:#3182f6;}
 </style>
   <div class="ssbon-nav-inner">
-    <a class="ssbon-nav-brand" href="simulator.html"><span class="ssbon-nav-dot"></span>연구개발팀 업무도구</a><span id="app-ver" style="font-size:11px;color:#9aa5a0;font-weight:600;white-space:nowrap;margin-left:2px;"></span>
+    <a class="ssbon-nav-brand" href="simulator.html"><span class="ssbon-nav-dot"></span>연구개발팀 업무도구</a><span id="app-ver" style="font-size:11px;color:#8b95a1;font-weight:600;white-space:nowrap;margin-left:2px;"></span>
     <div class="ssbon-nav-links">
       <div class="ssbon-navg">
         <button type="button" class="ssbon-navg-btn" data-grp="price">가격정책 <span class="ssbon-beta">Beta</span><span class="ssbon-caret">▾</span></button>
@@ -178,14 +177,14 @@
         const pending = (u.role === 'pending');
         const roleOpts = ROLES.map(r => '<option value="'+r+'"'+(r===u.role?' selected':'')+'>'+r+'</option>').join('');
         return '<tr>' +
-          '<td><input type="text" id="name-'+i+'" value="'+ (u.name ? u.name.replace(/"/g,'&quot;') : '') +'" placeholder="이름 입력" style="width:130px;padding:5px 8px;border:1px solid #d8e0d8;border-radius:6px;font-size:14px;font-family:inherit;" /><div class="sub" style="margin-top:3px;">'+ u.email + (pending ? ' <span class="badge">승인대기</span>' : '') +'</div></td>' +
+          '<td><input type="text" id="name-'+i+'" value="'+ (u.name ? u.name.replace(/"/g,'&quot;') : '') +'" placeholder="이름 입력" style="width:130px;padding:5px 8px;border:1px solid #d1d6db;border-radius:6px;font-size:14px;font-family:inherit;" /><div class="sub" style="margin-top:3px;">'+ u.email + (pending ? ' <span class="badge">승인대기</span>' : '') +'</div></td>' +
           '<td>'+ fmtDate(u.created_at) +'</td>' +
           '<td><select id="role-'+i+'">'+ roleOpts +'</select></td>' +
           '<td style="text-align:center;"><input type="checkbox" id="active-'+i+'"'+(u.is_active?' checked':'')+' /></td>' +
           '<td>' +
             (pending ? '<button class="btn primary" onclick="approve('+i+')">승인</button> ' : '') +
             '<button class="btn ghost" onclick="saveRow('+i+')">저장</button>' +
-            ((me && u.id===me.id) ? '' : ' <button class="btn ghost" style="color:#b4452f;border-color:#e3b9ae;" onclick="deleteUser('+i+')">삭제</button>') +
+            ((me && u.id===me.id) ? '' : ' <button class="btn ghost" style="color:#f04452;border-color:#ffc9cc;" onclick="deleteUser('+i+')">삭제</button>') +
           '</td>' +
         '</tr>';
       }).join('');
@@ -245,12 +244,12 @@
         initNav(p);
         loadUsers();
       } else {
-        document.getElementById('gate').innerHTML = '<div><p>관리자 전용 페이지입니다</p><p style="font-size:13px;color:#8a8073;margin-top:8px;"><a href="./simulator.html" style="color:#3f6b46;">시뮬레이터로 돌아가기</a></p></div>';
+        document.getElementById('gate').innerHTML = '<div><p>관리자 전용 페이지입니다</p><p style="font-size:13px;color:#6b7684;margin-top:8px;"><a href="./simulator.html" style="color:#3182f6;">시뮬레이터로 돌아가기</a></p></div>';
       }
     })();
   </script>
 <script>
-(function(){var BUILD='1.12.2';fetch('version.json',{cache:'no-store'}).then(function(r){return r.json();}).then(function(v){var e=document.getElementById('app-ver');if(!e){e=document.createElement('div');e.id='app-ver';e.style.cssText='position:fixed;right:8px;bottom:6px;font-size:11px;color:#9aa5a0;background:rgba(255,255,255,.85);padding:2px 7px;border-radius:8px;z-index:9999;';document.body.appendChild(e);}var L=v.version,fresh=location.pathname+'?v='+encodeURIComponent(L)+location.hash;if(L&&L!==BUILD){var k='ssbon-reload-'+L,tried=null;try{tried=sessionStorage.getItem(k);}catch(_){}if(!tried){try{sessionStorage.setItem(k,'1');}catch(_){}location.replace(fresh);return;}e.innerHTML='v'+BUILD+' · <a href="'+fresh+'" style="color:#c0392b;font-weight:700;text-decoration:none;">↻ 새 버전 v'+L+' — 새로고침</a>';}else{e.textContent='v'+BUILD+(v.date?' · '+v.date:'');}if(v.note)e.title=v.note;}).catch(function(){});})();
+(function(){var BUILD='1.12.2';fetch('version.json',{cache:'no-store'}).then(function(r){return r.json();}).then(function(v){var e=document.getElementById('app-ver');if(!e){e=document.createElement('div');e.id='app-ver';e.style.cssText='position:fixed;right:8px;bottom:6px;font-size:11px;color:#8b95a1;background:rgba(255,255,255,.85);padding:2px 7px;border-radius:8px;z-index:9999;';document.body.appendChild(e);}var L=v.version,fresh=location.pathname+'?v='+encodeURIComponent(L)+location.hash;if(L&&L!==BUILD){var k='ssbon-reload-'+L,tried=null;try{tried=sessionStorage.getItem(k);}catch(_){}if(!tried){try{sessionStorage.setItem(k,'1');}catch(_){}location.replace(fresh);return;}e.innerHTML='v'+BUILD+' · <a href="'+fresh+'" style="color:#e42939;font-weight:700;text-decoration:none;">↻ 새 버전 v'+L+' — 새로고침</a>';}else{e.textContent='v'+BUILD+(v.date?' · '+v.date:'');}if(v.note)e.title=v.note;}).catch(function(){});})();
 </script>
 </body>
 </html>

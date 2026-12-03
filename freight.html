@@ -12,18 +12,18 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>운반비 마스터 · 순수본 식품본부</title>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/sun-typeface/SUIT@2/fonts/variable/woff2/SUIT-Variable.css" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
   <style>
     :root {
-      --bg:#f4f6f3; --panel:#ffffff; --ink:#1d2620; --muted:#6b7770; --line:#e3e8e3;
-      --accent:#2f7d4f; --accent-soft:#e7f2ec; --warn:#b4441f;
+      --bg:#f2f4f6; --panel:#ffffff; --ink:#191f28; --muted:#6b7684; --line:#e5e8eb;
+      --accent:#3182f6; --accent-soft:#e8f3ff; --warn:#f04452;
       --radius:12px; --shadow:0 1px 2px rgba(20,40,30,.05), 0 8px 24px rgba(20,40,30,.06);
     }
     * { box-sizing:border-box; }
     html, body { margin:0; padding:0; }
-    body { font-family:"Pretendard", -apple-system, "Malgun Gothic", sans-serif; background:var(--bg); color:var(--ink); font-size:15px; line-height:1.5; }
+    body { font-family:var(--font)"Malgun Gothic", sans-serif; background:var(--bg); color:var(--ink); font-size:15px; line-height:1.5; }
 
     /* 공통 상단 메뉴 */
     .ssbon-nav { background:#fff; border-bottom:1px solid var(--line); }
@@ -32,7 +32,7 @@
     .ssbon-nav-dot { width:8px; height:8px; border-radius:50%; background:var(--accent); display:inline-block; }
     .ssbon-nav-links { display:flex; gap:6px; flex-wrap:wrap; }
     .ssbon-nav-links a { text-decoration:none; font-size:14px; font-weight:600; color:var(--muted); padding:7px 13px; border-radius:8px; transition:.12s; }
-    .ssbon-nav-links a:hover { background:#f0f3f0; color:var(--ink); }
+    .ssbon-nav-links a:hover { background:#f2f4f6; color:var(--ink); }
     .ssbon-nav-links a.active { background:var(--accent-soft); color:var(--accent); }
 
     header { background:var(--panel); border-bottom:1px solid var(--line); padding:14px 22px; display:flex; align-items:center; justify-content:space-between; gap:16px; }
@@ -55,7 +55,7 @@
     .mtable th.num, .mtable td.num { text-align:right; }
     .mtable input { width:100%; max-width:180px; font-family:inherit; font-size:14px; padding:8px 10px; border:1px solid var(--line); border-radius:8px; background:#fff; color:var(--ink); text-align:right; }
     .mtable input:focus { outline:none; border-color:var(--accent); }
-    .mtable input:disabled { background:#f4f6f3; color:var(--muted); }
+    .mtable input:disabled { background:#f2f4f6; color:var(--muted); }
 
     .pick { display:flex; align-items:center; gap:10px; margin-bottom:14px; flex-wrap:wrap; }
     .pick select { font-family:inherit; font-size:14px; padding:9px 12px; border:1px solid var(--line); border-radius:9px; background:#fff; min-width:220px; }
@@ -68,53 +68,54 @@
 
     button { font-family:inherit; cursor:pointer; border:none; border-radius:10px; font-size:14px; font-weight:600; padding:10px 16px; transition:.12s; }
     .btn-primary { background:var(--accent); color:#fff; }
-    .btn-primary:hover { background:#266a42; }
-    .btn-primary:disabled { background:#b9c7bf; cursor:default; }
+    .btn-primary:hover { background:#1b64da; }
+    .btn-primary:disabled { background:#b0b8c1; cursor:default; }
     .btn-ghost { background:var(--panel); color:var(--ink); border:1px solid var(--line); }
-    .btn-ghost:hover { background:#f0f3f0; }
+    .btn-ghost:hover { background:#f2f4f6; }
     .btn-sm { padding:6px 12px; font-size:13px; }
 
-    .hint-box { font-size:13.5px; color:var(--muted); padding:14px; background:#fafbfa; border:1px dashed var(--line); border-radius:10px; }
+    .hint-box { font-size:13.5px; color:var(--muted); padding:14px; background:#f9fafb; border:1px dashed var(--line); border-radius:10px; }
 
     .gate { max-width:420px; margin:80px auto; text-align:center; padding:0 20px; }
     .gate .icon { font-size:40px; }
     .gate h2 { margin:14px 0 8px; }
     .gate p { color:var(--muted); margin:0 0 20px; }
     /* ── 공통 NAV ── */
-  .ssbon-nav{background:#fff;border-bottom:1px solid #e3e8e3;position:sticky;top:0;z-index:100;}
+  .ssbon-nav{background:#fff;border-bottom:1px solid #e5e8eb;position:sticky;top:0;z-index:100;}
   .ssbon-nav-inner{max-width:1400px;margin:0 auto;padding:0 20px;height:52px;display:flex;align-items:center;}
-  .ssbon-nav-brand{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:#1d2620;white-space:nowrap;margin-right:24px;text-decoration:none;}
-  .ssbon-nav-dot{width:8px;height:8px;border-radius:50%;background:#2f7d4f;display:inline-block;flex-shrink:0;}
+  .ssbon-nav-brand{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:#191f28;white-space:nowrap;margin-right:24px;text-decoration:none;}
+  .ssbon-nav-dot{width:8px;height:8px;border-radius:50%;background:#3182f6;display:inline-block;flex-shrink:0;}
   .ssbon-nav-links{display:flex;gap:2px;flex:1;}
-  .ssbon-nav-links a{text-decoration:none;font-size:13px;font-weight:600;color:#6b7770;padding:6px 12px;border-radius:8px;transition:.12s;white-space:nowrap;}
-  .ssbon-nav-links a:hover{background:#f0f3f0;color:#1d2620;}
-  .ssbon-nav-links a.active{background:#e7f2ec;color:#2f7d4f;}
+  .ssbon-nav-links a{text-decoration:none;font-size:13px;font-weight:600;color:#6b7684;padding:6px 12px;border-radius:8px;transition:.12s;white-space:nowrap;}
+  .ssbon-nav-links a:hover{background:#f2f4f6;color:#191f28;}
+  .ssbon-nav-links a.active{background:#e8f3ff;color:#3182f6;}
   .ssbon-nav-right{margin-left:auto;display:flex;align-items:center;gap:8px;padding-left:16px;}
-  .ssbon-who{font-size:12px;color:#6b7770;white-space:nowrap;}
-  .ssbon-role{background:#e7f2ec;color:#2f7d4f;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;}
-  .ssbon-nav-btn{font-family:inherit;font-size:12px;font-weight:600;padding:5px 12px;border-radius:8px;cursor:pointer;color:#2f7d4f;background:#fff;border:1px solid #e3e8e3;}
-  .ssbon-nav-btn:hover{background:#f0f3f0;}
-  .ssbon-nav-btn.primary{color:#fff;background:#2f7d4f;border-color:#2f7d4f;}
-  .ssbon-nav-btn.primary:hover{background:#266a42;}
+  .ssbon-who{font-size:12px;color:#6b7684;white-space:nowrap;}
+  .ssbon-role{background:#e8f3ff;color:#3182f6;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;}
+  .ssbon-nav-btn{font-family:inherit;font-size:12px;font-weight:600;padding:5px 12px;border-radius:8px;cursor:pointer;color:#3182f6;background:#fff;border:1px solid #e5e8eb;}
+  .ssbon-nav-btn:hover{background:#f2f4f6;}
+  .ssbon-nav-btn.primary{color:#fff;background:#3182f6;border-color:#3182f6;}
+  .ssbon-nav-btn.primary:hover{background:#1b64da;}
   </style>
+  <link rel="stylesheet" href="theme.css" />
 </head>
 
 <body>
 <nav class="ssbon-nav"><style>
 .ssbon-navg{position:relative;display:inline-block;}
-.ssbon-navg-btn{font-family:inherit;font-size:13px;font-weight:600;color:#6b7770;background:transparent;border:none;padding:6px 11px;border-radius:8px;cursor:pointer;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;}
-.ssbon-navg-btn:hover,.ssbon-navg.open .ssbon-navg-btn{background:#f0f3f0;color:#1d2620;}
-.ssbon-navg-btn.active{background:#e7f2ec;color:#2f7d4f;}
+.ssbon-navg-btn{font-family:inherit;font-size:13px;font-weight:600;color:#6b7684;background:transparent;border:none;padding:6px 11px;border-radius:8px;cursor:pointer;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;}
+.ssbon-navg-btn:hover,.ssbon-navg.open .ssbon-navg-btn{background:#f2f4f6;color:#191f28;}
+.ssbon-navg-btn.active{background:#e8f3ff;color:#3182f6;}
 .ssbon-beta{font-size:10px;font-weight:700;color:#9a7b1f;background:#f6efd8;padding:1px 5px;border-radius:10px;}
 .ssbon-caret{font-size:9px;opacity:.6;}
-.ssbon-navg-menu{position:absolute;top:100%;left:0;margin-top:0;padding-top:6px;background:#fff;border:1px solid #e3e8e3;border-radius:10px;box-shadow:0 8px 24px rgba(20,40,30,.14);padding:6px;min-width:168px;display:none;z-index:200;}
+.ssbon-navg-menu{position:absolute;top:100%;left:0;margin-top:0;padding-top:6px;background:#fff;border:1px solid #e5e8eb;border-radius:10px;box-shadow:0 8px 24px rgba(20,40,30,.14);padding:6px;min-width:168px;display:none;z-index:200;}
 .ssbon-navg.open .ssbon-navg-menu{display:block;}
-.ssbon-navg-menu a{display:block;text-decoration:none;font-size:13px;font-weight:600;color:#6b7770;padding:7px 10px;border-radius:7px;white-space:nowrap;}
-.ssbon-navg-menu a:hover{background:#f0f3f0;color:#1d2620;}
-.ssbon-navg-menu a.active{background:#e7f2ec;color:#2f7d4f;}
+.ssbon-navg-menu a{display:block;text-decoration:none;font-size:13px;font-weight:600;color:#6b7684;padding:7px 10px;border-radius:7px;white-space:nowrap;}
+.ssbon-navg-menu a:hover{background:#f2f4f6;color:#191f28;}
+.ssbon-navg-menu a.active{background:#e8f3ff;color:#3182f6;}
 </style>
   <div class="ssbon-nav-inner">
-    <a class="ssbon-nav-brand" href="simulator.html"><span class="ssbon-nav-dot"></span>연구개발팀 업무도구</a><span id="app-ver" style="font-size:11px;color:#9aa5a0;font-weight:600;white-space:nowrap;margin-left:2px;"></span>
+    <a class="ssbon-nav-brand" href="simulator.html"><span class="ssbon-nav-dot"></span>연구개발팀 업무도구</a><span id="app-ver" style="font-size:11px;color:#8b95a1;font-weight:600;white-space:nowrap;margin-left:2px;"></span>
     <div class="ssbon-nav-links">
       <div class="ssbon-navg">
         <button type="button" class="ssbon-navg-btn" data-grp="price">가격정책 <span class="ssbon-beta">Beta</span><span class="ssbon-caret">▾</span></button>
@@ -414,7 +415,7 @@
     init();
   </script>
 <script>
-(function(){var BUILD='1.12.2';fetch('version.json',{cache:'no-store'}).then(function(r){return r.json();}).then(function(v){var e=document.getElementById('app-ver');if(!e){e=document.createElement('div');e.id='app-ver';e.style.cssText='position:fixed;right:8px;bottom:6px;font-size:11px;color:#9aa5a0;background:rgba(255,255,255,.85);padding:2px 7px;border-radius:8px;z-index:9999;';document.body.appendChild(e);}var L=v.version,fresh=location.pathname+'?v='+encodeURIComponent(L)+location.hash;if(L&&L!==BUILD){var k='ssbon-reload-'+L,tried=null;try{tried=sessionStorage.getItem(k);}catch(_){}if(!tried){try{sessionStorage.setItem(k,'1');}catch(_){}location.replace(fresh);return;}e.innerHTML='v'+BUILD+' · <a href="'+fresh+'" style="color:#c0392b;font-weight:700;text-decoration:none;">↻ 새 버전 v'+L+' — 새로고침</a>';}else{e.textContent='v'+BUILD+(v.date?' · '+v.date:'');}if(v.note)e.title=v.note;}).catch(function(){});})();
+(function(){var BUILD='1.12.2';fetch('version.json',{cache:'no-store'}).then(function(r){return r.json();}).then(function(v){var e=document.getElementById('app-ver');if(!e){e=document.createElement('div');e.id='app-ver';e.style.cssText='position:fixed;right:8px;bottom:6px;font-size:11px;color:#8b95a1;background:rgba(255,255,255,.85);padding:2px 7px;border-radius:8px;z-index:9999;';document.body.appendChild(e);}var L=v.version,fresh=location.pathname+'?v='+encodeURIComponent(L)+location.hash;if(L&&L!==BUILD){var k='ssbon-reload-'+L,tried=null;try{tried=sessionStorage.getItem(k);}catch(_){}if(!tried){try{sessionStorage.setItem(k,'1');}catch(_){}location.replace(fresh);return;}e.innerHTML='v'+BUILD+' · <a href="'+fresh+'" style="color:#e42939;font-weight:700;text-decoration:none;">↻ 새 버전 v'+L+' — 새로고침</a>';}else{e.textContent='v'+BUILD+(v.date?' · '+v.date:'');}if(v.note)e.title=v.note;}).catch(function(){});})();
 </script>
 </body>
 </html>
