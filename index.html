@@ -11,20 +11,18 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>연구개발팀 업무도구 · 로그인</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/sun-typeface/SUIT@2/fonts/variable/woff2/SUIT-Variable.css" />
   <style>
-    :root { --bg:#f4f1ea; --ink:#2b2620; --muted:#8a8073; --line:#e2dccf;
-      --accent:#3f6b46; --accent-dk:#2d4e32; --card:#ffffff; --field:#fbf9f4; --danger:#b4452f; }
+    :root { --bg:#f2f4f6; --ink:#191f28; --muted:#6b7684; --line:#e5e8eb;
+      --accent:#3182f6; --accent-dk:#1b64da; --card:#ffffff; --field:#f9fafb; --danger:#f04452; }
     * { box-sizing:border-box; margin:0; padding:0; }
-    body { font-family:'IBM Plex Sans KR', sans-serif; background:var(--bg); color:var(--ink);
+    body { font-family:var(--font); background:var(--bg); color:var(--ink);
       min-height:100vh; display:flex; align-items:center; justify-content:center; padding:24px;
       background-image:radial-gradient(var(--line) 1px, transparent 1px); background-size:22px 22px; }
     .card { width:100%; max-width:420px; background:var(--card); border:1px solid var(--line);
       border-radius:18px; padding:40px 36px; box-shadow:0 20px 50px -28px rgba(43,38,32,0.4); }
     .eyebrow { font-size:12px; letter-spacing:0.14em; text-transform:uppercase; color:var(--accent); font-weight:600; margin-bottom:14px; }
-    h1 { font-family:'Gowun Batang', serif; font-size:26px; line-height:1.35; margin-bottom:10px; }
+    h1 { font-family:var(--font); font-size:26px; line-height:1.35; margin-bottom:10px; }
     .desc { font-size:14px; color:var(--muted); line-height:1.6; margin-bottom:24px; }
     .tabs { display:flex; gap:6px; background:var(--field); border:1px solid var(--line); border-radius:11px; padding:4px; margin-bottom:22px; }
     .tab { flex:1; text-align:center; font-size:14px; font-weight:600; padding:9px; border-radius:8px; cursor:pointer; color:var(--muted); border:none; background:transparent; font-family:inherit; }
@@ -38,6 +36,7 @@
     .message.ok { color:var(--accent-dk); } .message.error { color:var(--danger); }
     .footer { margin-top:28px; padding-top:18px; border-top:1px solid var(--line); font-size:12px; color:var(--muted); text-align:center; }
   </style>
+  <link rel="stylesheet" href="theme.css" />
 </head>
 
 <body>
@@ -144,7 +143,7 @@
     });
   </script>
 <script>
-(function(){var BUILD='1.12.2';fetch('version.json',{cache:'no-store'}).then(function(r){return r.json();}).then(function(v){var e=document.getElementById('app-ver');if(!e){e=document.createElement('div');e.id='app-ver';e.style.cssText='position:fixed;right:8px;bottom:6px;font-size:11px;color:#9aa5a0;background:rgba(255,255,255,.85);padding:2px 7px;border-radius:8px;z-index:9999;';document.body.appendChild(e);}var L=v.version,fresh=location.pathname+'?v='+encodeURIComponent(L)+location.hash;if(L&&L!==BUILD){var k='ssbon-reload-'+L,tried=null;try{tried=sessionStorage.getItem(k);}catch(_){}if(!tried){try{sessionStorage.setItem(k,'1');}catch(_){}location.replace(fresh);return;}e.innerHTML='v'+BUILD+' · <a href="'+fresh+'" style="color:#c0392b;font-weight:700;text-decoration:none;">↻ 새 버전 v'+L+' — 새로고침</a>';}else{e.textContent='v'+BUILD+(v.date?' · '+v.date:'');}if(v.note)e.title=v.note;}).catch(function(){});})();
+(function(){var BUILD='1.13.0';fetch('version.json',{cache:'no-store'}).then(function(r){return r.json();}).then(function(v){var e=document.getElementById('app-ver');if(!e){e=document.createElement('div');e.id='app-ver';e.style.cssText='position:fixed;right:8px;bottom:6px;font-size:11px;color:#8b95a1;background:rgba(255,255,255,.85);padding:2px 7px;border-radius:8px;z-index:9999;';document.body.appendChild(e);}var L=v.version,fresh=location.pathname+'?v='+encodeURIComponent(L)+location.hash;if(L&&L!==BUILD){var k='ssbon-reload-'+L,tried=null;try{tried=sessionStorage.getItem(k);}catch(_){}if(!tried){try{sessionStorage.setItem(k,'1');}catch(_){}location.replace(fresh);return;}e.innerHTML='v'+BUILD+' · <a href="'+fresh+'" style="color:#e42939;font-weight:700;text-decoration:none;">↻ 새 버전 v'+L+' — 새로고침</a>';}else{e.textContent='v'+BUILD+(v.date?' · '+v.date:'');}if(v.note)e.title=v.note;}).catch(function(){});})();
 </script>
 </body>
 </html>
