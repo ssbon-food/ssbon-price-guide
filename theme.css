@@ -117,3 +117,15 @@ table.agg{border-collapse:separate;border-spacing:0;}
 table.agg thead th:first-child{border-radius:10px 0 0 10px;} table.agg thead th:last-child{border-radius:0 10px 10px 0;}
 table.agg-pos thead th{background:var(--t-blue-100);color:var(--t-blue-h)!important;}
 table.agg-neg thead th{background:#ffe9eb;color:var(--t-red)!important;}
+
+/* ── 리뷰 원문 모달: 구매 정보 ── */
+.rv-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:12px;color:var(--t-g600);}
+.rv-meta b{color:var(--t-g900);font-size:12.5px;margin-right:2px;}
+.rv-meta span{background:var(--t-g100);border-radius:6px;padding:2px 7px;}
+.rv-meta .rv-ch{background:var(--t-blue-100);color:var(--t-blue-h);font-weight:600;}
+.rv-meta .rv-star{background:#fff5d6;color:#b07800;font-weight:600;}
+.rv-meta .rv-tag{background:#f1ecff;color:#6b46c1;font-weight:600;}
+/* ── 인사이트 항목 클릭 ── */
+.ins-click{cursor:pointer;border-radius:8px;margin:0 -6px;padding-left:6px!important;padding-right:6px!important;transition:background .12s;}
+.ins-click:hover{background:var(--t-g50);}
+.ins-click:hover .ins-it{color:var(--t-blue-h);}
