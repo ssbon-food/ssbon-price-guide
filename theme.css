@@ -142,3 +142,10 @@ table.agg-neg thead th{background:#ffe9eb;color:var(--t-red)!important;}
 .share-row:hover{background:var(--t-g50);} .share-row.dis{opacity:.5;cursor:default;}
 .share-f{display:flex;justify-content:space-between;align-items:center;margin-top:12px;}
 .share-f button:disabled{opacity:.45;cursor:not-allowed;}
+
+/* AI 진행률 (키워드 도출·인사이트) */
+.aiprog{margin-top:10px;max-width:520px;}
+.aiprog-t{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:13px;color:var(--t-g700,#4e5968);font-weight:600;margin-bottom:6px;}
+.aiprog-t .p{color:var(--t-blue,#3182f6);font-size:14px;font-variant-numeric:tabular-nums;}
+.aiprog-bar{height:8px;border-radius:6px;background:#e5e8eb;overflow:hidden;}
+.aiprog-bar>span{display:block;height:100%;width:0;background:var(--t-blue,#3182f6);border-radius:6px;transition:width .35s ease;}

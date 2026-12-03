@@ -205,18 +205,33 @@
     const tot=list.length,cap=150,head=it.title||it.channel||it.option||it.action||'인사이트';
     showReviewModal(`${head} — 근거 리뷰 (${tot.toLocaleString('ko-KR')}건${tot>cap?', 앞 '+cap+'건':''})`,list.slice(0,cap),rowText,all,R.rowMeta||{});
   }
-    const KEY_LS='ssbon_anthropic_key';try{localStorage.removeItem(KEY_LS);}catch(_){}
+    // 스트리밍 응답을 읽으며 진행률 콜백(받은 글자 수) 호출
+  async function readStream(r,onProg){const rd=r.body.getReader(),dec=new TextDecoder();let buf='',out='';
+    for(;;){const {value,done}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;
+      while((i=buf.indexOf('\n'))>=0){const line=buf.slice(0,i).trim();buf=buf.slice(i+1);if(!line.startsWith('data:'))continue;let ev;try{ev=JSON.parse(line.slice(5));}catch(_){continue;}
+        if(ev.type==='content_block_delta'&&ev.delta&&ev.delta.type==='text_delta'){out+=ev.delta.text;try{onProg(out.length);}catch(_){}}
+        else if(ev.type==='error')throw new Error('Claude API 오류: '+((ev.error&&ev.error.message)||'스트림 오류'));}}
+    return out;}
+  // 진행률 막대 + 숫자. expect=예상 출력 글자 수(넘으면 97%에서 대기, 완료 시 100%)
+  function aiProgress(host,label,expect,label2){host.innerHTML=`<div class="aiprog"><div class="aiprog-t"><span class="l"></span><b class="p">0%</b></div><div class="aiprog-bar"><span></span></div></div>`;host.style.display='block';
+    const fill=host.querySelector('.aiprog-bar>span'),pt=host.querySelector('.p'),lt=host.querySelector('.l');let cur=0,got=false,t0=Date.now();lt.textContent=label;
+    const set=p=>{p=Math.max(cur,Math.min(100,Math.round(p)));cur=p;fill.style.width=p+'%';pt.textContent=p+'%';};
+    const tick=setInterval(()=>{if(!got)set(Math.min(8,(Date.now()-t0)/1000*0.8));},400);
+    return {label(t){lt.textContent=t;},reset(t){cur=0;got=false;t0=Date.now();set(0);if(t)lt.textContent=t;},
+      onChars(c){if(!got&&label2)lt.textContent=label2;got=true;const x=c/expect;set(8+(x<=1?x*82:82+7*(1-Math.exp(-(x-1)*2))));},
+      done(){clearInterval(tick);set(100);},hide(){clearInterval(tick);host.style.display='none';host.innerHTML='';}};}
+  const KEY_LS='ssbon_anthropic_key';try{localStorage.removeItem(KEY_LS);}catch(_){}
   let _teamKey='';
   async function getApiKey(){if(_teamKey)return _teamKey;try{const {data,error}=await sb.rpc('ssbon_team_api_key');if(!error&&data)_teamKey=data;}catch(_){}return _teamKey;}
   function noKeyMsg(){return (me&&me.role==='admin')?'팀 공용 API 키가 없습니다. 상단 [사용자 관리]에서 키를 등록하세요.':'팀 공용 API 키가 아직 등록되지 않았습니다. 관리자에게 문의하세요.';}
   const API={mode:'personal',model:'claude-sonnet-5-5',proxyUrl:'',maxTokens:8000,
-    async call(system,userText,maxTokens){
+    async call(system,userText,maxTokens,onProg){
       if(this.mode==='proxy'){const sysStr=Array.isArray(system)?system.map(b=>b.text).join('\n\n'):system;const r=await fetch(this.proxyUrl,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({system:sysStr,user:userText,model:this.model})});if(!r.ok)throw new Error('프록시 오류 '+r.status+': '+(await r.text()));const j=await r.json();return j.text||'';}
       const key=await getApiKey();if(!key)throw new Error(noKeyMsg());
-      const payload=JSON.stringify({model:this.model,max_tokens:maxTokens||this.maxTokens,system,messages:[{role:'user',content:userText}]});
+      const payload=JSON.stringify(Object.assign({model:this.model,max_tokens:maxTokens||this.maxTokens,system,messages:[{role:'user',content:userText}]},onProg?{stream:true}:{}));
       for(let attempt=0;;attempt++){
         const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:payload});
-        if(r.ok){const j=await r.json();return (j.content||[]).map(c=>c.text||'').join('');}
+        if(r.ok){if(!onProg){const j=await r.json();return (j.content||[]).map(c=>c.text||'').join('');}return await readStream(r,onProg);}
         if((r.status===429||r.status===529||r.status>=500)&&attempt<4){const ra=parseInt(r.headers.get('retry-after')||'0',10);await new Promise(res=>setTimeout(res,ra>0?ra*1000:Math.pow(2,attempt)*1500));continue;}
         throw new Error('Claude API 오류 '+r.status+': '+(await r.text()));
       }
@@ -272,15 +287,17 @@
   function canGenInsight(R){return !!R._ownId||(!!R._shared&&Object.keys(rowText||{}).length>0);}
   async function genInsights(R){
     const b=$('btn-insight');if(b){b.disabled=true;b.textContent='도출 중...';}
+    let pg=null;if(b){const host=document.createElement('div');host.className='aiprog-host';(b.parentElement||b).insertAdjacentElement('afterend',host);pg=aiProgress(host,'AI 인사이트 도출 중… (보고서 읽는 중)',4500,'AI 인사이트 작성 중…');}
     try{
       const input=buildInsightInput(R);let j;
-      try{j=extractJSON(await API.call(INSIGHT_SYS,input,6000));}
-      catch(pe){if(!(pe instanceof SyntaxError))throw pe;if(b)b.textContent='형식 오류 — 다시 요청 중...';j=extractJSON(await API.call(INSIGHT_SYS,input+'\n\n(주의: 이전 응답의 JSON 형식이 깨졌습니다. 값 안에 큰따옴표를 쓰지 말고, 올바른 JSON 하나만 출력하세요.)',6000));}
+      try{j=extractJSON(await API.call(INSIGHT_SYS,input,6000,c=>pg&&pg.onChars(c)));}
+      catch(pe){if(!(pe instanceof SyntaxError))throw pe;if(b)b.textContent='형식 오류 — 다시 요청 중...';if(pg)pg.reset('형식 오류 — 다시 요청 중…');j=extractJSON(await API.call(INSIGHT_SYS,input+'\n\n(주의: 이전 응답의 JSON 형식이 깨졌습니다. 값 안에 큰따옴표를 쓰지 말고, 올바른 JSON 하나만 출력하세요.)',6000,c=>pg&&pg.onChars(c)));}
+      if(pg)pg.done();
       R.insights=Object.assign({},j,{at:new Date().toISOString(),model:API.model});
       let saved=false;if(R._ownId){try{const ns=Object.assign({},R._summary||{},{insights:R.insights});const{error}=await sb.from('review_analyses').update({summary:ns}).eq('id',R._ownId);if(!error){saved=true;R._summary=ns;}}catch(e){}}
       renderReport(R);flash('✓ AI 인사이트 도출'+(saved?' — 보고서에 저장됨':(R._shared?' (공유받은 보고서라 저장되지는 않아요)':'')));
       const ie=document.querySelector('#report .insight');if(ie)ie.scrollIntoView({behavior:'smooth',block:'start'});
-    }catch(e){const msg=e.message||String(e);alert('인사이트 도출 실패: '+msg);if(b){b.disabled=false;b.textContent=R.insights?'다시 도출':'인사이트 도출';}}
+    }catch(e){if(pg)pg.hide();const msg=e.message||String(e);alert('인사이트 도출 실패: '+msg);if(b){b.disabled=false;b.textContent=R.insights?'다시 도출':'인사이트 도출';}}
   }
   let shareCands=null;
   async function loadShareCands(){if(shareCands)return shareCands;const{data,error}=await sb.rpc('ssbon_share_candidates');if(error)throw new Error('공유 대상 목록을 불러오지 못했어요. 관리자가 db/review_share_targets.sql을 먼저 실행해야 합니다.\n('+error.message+')');shareCands=data||[];return shareCands;}
@@ -376,7 +393,7 @@
   async function pageInit(){selectTab('mine');}
 </script>
 <script>
-(function(){var BUILD='1.19.0';fetch('version.json',{cache:'no-store'}).then(function(r){return r.json();}).then(function(v){var e=document.getElementById('app-ver');if(!e){e=document.createElement('div');e.id='app-ver';e.style.cssText='position:fixed;right:8px;bottom:6px;font-size:11px;color:#8b95a1;background:rgba(255,255,255,.85);padding:2px 7px;border-radius:8px;z-index:9999;';document.body.appendChild(e);}var L=v.version,fresh=location.pathname+'?v='+encodeURIComponent(L)+location.hash;if(L&&L!==BUILD){var k='ssbon-reload-'+L,tried=null;try{tried=sessionStorage.getItem(k);}catch(_){}if(!tried){try{sessionStorage.setItem(k,'1');}catch(_){}location.replace(fresh);return;}e.innerHTML='v'+BUILD+' · <a href="'+fresh+'" style="color:#e42939;font-weight:700;text-decoration:none;">↻ 새 버전 v'+L+' — 새로고침</a>';}else{e.textContent='v'+BUILD+(v.date?' · '+v.date:'');}if(v.note)e.title=v.note;}).catch(function(){});})();
+(function(){var BUILD='1.19.1';fetch('version.json',{cache:'no-store'}).then(function(r){return r.json();}).then(function(v){var e=document.getElementById('app-ver');if(!e){e=document.createElement('div');e.id='app-ver';e.style.cssText='position:fixed;right:8px;bottom:6px;font-size:11px;color:#8b95a1;background:rgba(255,255,255,.85);padding:2px 7px;border-radius:8px;z-index:9999;';document.body.appendChild(e);}var L=v.version,fresh=location.pathname+'?v='+encodeURIComponent(L)+location.hash;if(L&&L!==BUILD){var k='ssbon-reload-'+L,tried=null;try{tried=sessionStorage.getItem(k);}catch(_){}if(!tried){try{sessionStorage.setItem(k,'1');}catch(_){}location.replace(fresh);return;}e.innerHTML='v'+BUILD+' · <a href="'+fresh+'" style="color:#e42939;font-weight:700;text-decoration:none;">↻ 새 버전 v'+L+' — 새로고침</a>';}else{e.textContent='v'+BUILD+(v.date?' · '+v.date:'');}if(v.note)e.title=v.note;}).catch(function(){});})();
 </script>
 </body>
 </html>
