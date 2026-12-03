@@ -176,6 +176,7 @@
         <span>
           <button class="btn btn-sm" id="btn-loadset">📥 사전 불러오기</button>
           <button class="btn btn-sm" id="btn-derive">✨ AI 키워드 자동 도출</button>
+          <button class="btn btn-sm" id="btn-dedupe">🧹 중복 정리</button>
           <button class="btn btn-sm" id="btn-saveset">💾 사전 저장</button>
         </span>
       </div>
@@ -499,6 +500,8 @@
 - 단순 단어가 아니라 의미 단위로 묶습니다. (예: "맛있음","맛 좋음" → "맛이 좋음/맛있음")
 - 전체에서 3건 이상 반복되는 주제만 포함합니다.
 - 긍정 10~15개, 부정 5~10개 내외. 제품 카테고리 특성을 반영합니다.
+- 키워드끼리 의미가 겹치면 안 됩니다. 비슷한 주제(예: '너무 달음'과 '달고 단맛이 강함', '양이 적음'과 '고기 양이 적음')는 반드시 하나로 합치고, 같은 리뷰가 두 키워드에 동시에 들어갈 정도로 겹치면 합칩니다.
+- '이미 있는 키워드'가 주어지면, 그것과 같거나 비슷한 의미의 키워드는 만들지 말고 빠진 주제만 새로 도출합니다. 빠진 주제가 없으면 빈 배열로 둡니다.
 - 부정 키워드에는 오분류 주의를 note에 적습니다. (예: 키워드 "양이 적음" note "'양이 많다/넉넉'과 혼동 주의")
 - 각 키워드에 리뷰 원문에 실제로 자주 나타나는 짧은 표현 2~4개를 terms에 넣으세요(하이라이트용. 예: "양이 적음" → ["양이 적","양 적","적어요"]).
 - 값(문자열) 안에서는 큰따옴표(")를 쓰지 마세요. 리뷰 문구를 인용할 때는 ‘ ’를 씁니다.
@@ -511,7 +514,7 @@
     try{
       const withC=reviews.filter(r=>r.hasContent);
       const sample=withC.length>250?withC.filter((_,i)=>i%Math.ceil(withC.length/250)===0):withC;
-      const resp=await API.call(DERIVE_SYS,`품목: ${$('sel-product').selectedOptions[0]?$('sel-product').selectedOptions[0].text:'(미선택)'}\n리뷰 ${sample.length}건:\n`+sample.map(r=>'- '+r.text).join('\n'),4000,c=>pg.onChars(c));
+      const resp=await API.call(DERIVE_SYS,`품목: ${$('sel-product').selectedOptions[0]?$('sel-product').selectedOptions[0].text:'(미선택)'}\n리뷰 ${sample.length}건:\n`+sample.map(r=>'- '+r.text).join('\n')+((posKw.length||negKw.length)?`\n\n이미 있는 키워드(같거나 비슷한 의미는 만들지 말 것)\n긍정: ${posKw.map(k=>k.keyword).join(' / ')||'-'}\n부정: ${negKw.map(k=>k.keyword).join(' / ')||'-'}`:''),4000,c=>pg.onChars(c));
       const j=extractJSON(resp),seen=new Set(posKw.concat(negKw).map(k=>k.keyword));
       (j.pos||[]).forEach(k=>{if(k.keyword&&!seen.has(k.keyword)){seen.add(k.keyword);posKw.push({keyword:k.keyword,terms:Array.isArray(k.terms)?k.terms.filter(Boolean).slice(0,6):[]});}});
       (j.neg||[]).forEach(k=>{if(k.keyword&&!seen.has(k.keyword)){seen.add(k.keyword);negKw.push({keyword:k.keyword,terms:Array.isArray(k.terms)?k.terms.filter(Boolean).slice(0,6):[]});}});
@@ -519,6 +522,35 @@
     }catch(e){pg.hide();alert('키워드 도출 실패: '+(e.message||e));}
   });
 
+  // 비슷한 키워드 합치기 (키워드 목록만 보내므로 비용 매우 적음)
+  const MERGE_SYS=`당신은 리뷰 키워드 사전을 정리하는 분석가입니다. 긍정·부정 키워드 목록에서 의미가 같거나 크게 겹치는 것들을 묶습니다.
+규칙:
+- 같은 리뷰가 둘 다에 해당할 만큼 겹치면 하나로 묶습니다. (예: '너무 달음'+'너무 달고 단맛이 강함', '양이 적음'+'고기 양이 적음/국물 위주', '조리가 간편함'+'조리가 간편하고 빠름')
+- 단, 실제로 다른 불만·장점이면 묶지 않습니다. (예: '고기가 질김'과 '껍질·비계 등 질긴 부위 포함'은 원인이 달라 따로 둘 수 있음)
+- 묶은 그룹의 대표 키워드 이름은 짧고 분명하게 새로 지어도 됩니다.
+- 긍정과 부정은 서로 섞지 않습니다. 모든 번호가 정확히 한 그룹에 들어가야 합니다(묶이지 않은 것은 혼자 한 그룹).
+- 출력은 오직 JSON 하나만. 값 안에 큰따옴표 금지.
+{"pos":[{"keyword":"대표명","from":[번호...]}],"neg":[{"keyword":"대표명","from":[번호...]}]}`;
+  function applyMerge(list,groups){const used=new Set(),out=[];
+    (groups||[]).forEach(g=>{const idx=(Array.isArray(g.from)?g.from:[]).map(Number).filter(i=>list[i]&&!used.has(i));if(!idx.length)return;idx.forEach(i=>used.add(i));
+      const terms=[...new Set(idx.flatMap(i=>list[i].terms||[]))].slice(0,8);out.push({keyword:(idx.length>1&&g.keyword)?String(g.keyword):list[idx[0]].keyword,terms,_from:idx.map(i=>list[i].keyword)});});
+    list.forEach((k,i)=>{if(!used.has(i))out.push({keyword:k.keyword,terms:k.terms||[],_from:[k.keyword]});});
+    return out;}
+  $('btn-dedupe').addEventListener('click',async()=>{
+    if(posKw.length+negKw.length<2){flash('정리할 키워드가 없습니다');return;}
+    if(!(await getApiKey())){flash(noKeyMsg());return;}
+    const pg=aiProgress($('derive-prog'),'비슷한 키워드 찾는 중…',600,'중복 정리 중…');
+    try{
+      const L=a=>a.map((k,i)=>i+'. '+k.keyword).join('\n');
+      const j=extractJSON(await API.call(MERGE_SYS,`긍정 키워드:\n${L(posKw)}\n\n부정 키워드:\n${L(negKw)}`,2000,c=>pg.onChars(c)));
+      const nP=applyMerge(posKw,j.pos),nN=applyMerge(negKw,j.neg);pg.done();setTimeout(()=>pg.hide(),400);
+      const merged=[...nP.map(k=>['긍정',k]),...nN.map(k=>['부정',k])].filter(([,k])=>k._from.length>1);
+      if(!merged.length){flash('겹치는 키워드가 없어요');return;}
+      const msg=`비슷한 키워드 ${merged.length}묶음을 합칠까요?\n(긍정 ${posKw.length}→${nP.length}개, 부정 ${negKw.length}→${nN.length}개)\n\n`+merged.map(([p,k])=>`[${p}] ${k.keyword}\n   ← ${k._from.join(' / ')}`).join('\n');
+      if(!confirm(msg))return;
+      posKw=nP.map(({_from,...k})=>k);negKw=nN.map(({_from,...k})=>k);renderKw();flash('✓ 중복 정리 완료 — 좋으면 "사전 저장"으로 저장하세요');
+    }catch(e){pg.hide();alert('중복 정리 실패: '+(e.message||e));}
+  });
   // ③ 정량 분류
   const CLASS_SYS=`당신은 한국어 리뷰 분류 분석가입니다. 아래 '확정 키워드 목록'의 코드로만 각 리뷰를 분류합니다. 목록에 없는 코드는 쓰지 마세요.
 규칙:
@@ -821,7 +853,7 @@
   function openCmpReviews(ci,pol,kw){const d=cmpItems[ci]||{ev:{},rowText:{}};const list=((d.ev||{})[pol]||{})[kw]||[];showReviewModal((cmpProds[ci]?cmpProds[ci].label:'')+' · '+kw+' ('+list.length+'건)',list,d.rowText||{});}
 </script>
 <script>
-(function(){var BUILD='1.20.0';fetch('version.json',{cache:'no-store'}).then(function(r){return r.json();}).then(function(v){var e=document.getElementById('app-ver');if(!e){e=document.createElement('div');e.id='app-ver';e.style.cssText='position:fixed;right:8px;bottom:6px;font-size:11px;color:#8b95a1;background:rgba(255,255,255,.85);padding:2px 7px;border-radius:8px;z-index:9999;';document.body.appendChild(e);}var L=v.version,fresh=location.pathname+'?v='+encodeURIComponent(L)+location.hash;if(L&&L!==BUILD){var k='ssbon-reload-'+L,tried=null;try{tried=sessionStorage.getItem(k);}catch(_){}if(!tried){try{sessionStorage.setItem(k,'1');}catch(_){}location.replace(fresh);return;}e.innerHTML='v'+BUILD+' · <a href="'+fresh+'" style="color:#e42939;font-weight:700;text-decoration:none;">↻ 새 버전 v'+L+' — 새로고침</a>';}else{e.textContent='v'+BUILD+(v.date?' · '+v.date:'');}if(v.note)e.title=v.note;}).catch(function(){});})();
+(function(){var BUILD='1.21.0';fetch('version.json',{cache:'no-store'}).then(function(r){return r.json();}).then(function(v){var e=document.getElementById('app-ver');if(!e){e=document.createElement('div');e.id='app-ver';e.style.cssText='position:fixed;right:8px;bottom:6px;font-size:11px;color:#8b95a1;background:rgba(255,255,255,.85);padding:2px 7px;border-radius:8px;z-index:9999;';document.body.appendChild(e);}var L=v.version,fresh=location.pathname+'?v='+encodeURIComponent(L)+location.hash;if(L&&L!==BUILD){var k='ssbon-reload-'+L,tried=null;try{tried=sessionStorage.getItem(k);}catch(_){}if(!tried){try{sessionStorage.setItem(k,'1');}catch(_){}location.replace(fresh);return;}e.innerHTML='v'+BUILD+' · <a href="'+fresh+'" style="color:#e42939;font-weight:700;text-decoration:none;">↻ 새 버전 v'+L+' — 새로고침</a>';}else{e.textContent='v'+BUILD+(v.date?' · '+v.date:'');}if(v.note)e.title=v.note;}).catch(function(){});})();
 </script>
 </body>
 </html>
