@@ -425,10 +425,10 @@
     renderPeriod();applyPeriod();
   }
   function renderPeriod(){const el=$('period');if(!allReviews.length||!period.min){el.innerHTML='';return;}
-    const y=period.max.slice(0,4),py=String(+y-1);
+    const years=[...new Set(allReviews.map(r=>r._d&&r._d.slice(0,4)).filter(Boolean))].sort().reverse();
     const chip=(lb,f,t)=>`<button type="button" class="pchip${period.from===f&&period.to===t?' on':''}" data-f="${f}" data-t="${t}">${lb}</button>`;
     el.innerHTML=`<div class="pbar-f"><b>분석 기간</b><input type="date" id="pf-from" min="${period.min}" max="${period.max}" value="${period.from||period.min}"><span>~</span><input type="date" id="pf-to" min="${period.min}" max="${period.max}" value="${period.to||period.max}">`
-      +chip('전체','','')+(period.min.slice(0,4)<y?chip(y+'년',y+'-01-01',y+'-12-31')+(period.min.slice(0,4)<=py?chip(py+'년',py+'-01-01',py+'-12-31'):''):'')
+      +chip('전체','','')+(years.length>1?years.map(yy=>chip(yy+'년',yy+'-01-01',yy+'-12-31')).join(''):'')
       +`<span class="pf-info" id="pf-info"></span></div>`;
     const on=()=>{let f=$('pf-from').value,t=$('pf-to').value;if(f&&t&&f>t)[f,t]=[t,f];period.from=(f&&f>period.min)?f:'';period.to=(t&&t<period.max)?t:'';renderPeriod();applyPeriod();};
     $('pf-from').addEventListener('change',on);$('pf-to').addEventListener('change',on);
@@ -854,7 +854,7 @@
   function openCmpReviews(ci,pol,kw){const d=cmpItems[ci]||{ev:{},rowText:{}};const list=((d.ev||{})[pol]||{})[kw]||[];showReviewModal((cmpProds[ci]?cmpProds[ci].label:'')+' · '+kw+' ('+list.length+'건)',list,d.rowText||{});}
 </script>
 <script>
-(function(){var BUILD='1.21.1';fetch('version.json',{cache:'no-store'}).then(function(r){return r.json();}).then(function(v){var e=document.getElementById('app-ver');if(!e){e=document.createElement('div');e.id='app-ver';e.style.cssText='position:fixed;right:8px;bottom:6px;font-size:11px;color:#8b95a1;background:rgba(255,255,255,.85);padding:2px 7px;border-radius:8px;z-index:9999;';document.body.appendChild(e);}var L=v.version,fresh=location.pathname+'?v='+encodeURIComponent(L)+location.hash;if(L&&L!==BUILD){var k='ssbon-reload-'+L,tried=null;try{tried=sessionStorage.getItem(k);}catch(_){}if(!tried){try{sessionStorage.setItem(k,'1');}catch(_){}location.replace(fresh);return;}e.innerHTML='v'+BUILD+' · <a href="'+fresh+'" style="color:#e42939;font-weight:700;text-decoration:none;">↻ 새 버전 v'+L+' — 새로고침</a>';}else{e.textContent='v'+BUILD+(v.date?' · '+v.date:'');}if(v.note)e.title=v.note;}).catch(function(){});})();
+(function(){var BUILD='1.21.2';fetch('version.json',{cache:'no-store'}).then(function(r){return r.json();}).then(function(v){var e=document.getElementById('app-ver');if(!e){e=document.createElement('div');e.id='app-ver';e.style.cssText='position:fixed;right:8px;bottom:6px;font-size:11px;color:#8b95a1;background:rgba(255,255,255,.85);padding:2px 7px;border-radius:8px;z-index:9999;';document.body.appendChild(e);}var L=v.version,fresh=location.pathname+'?v='+encodeURIComponent(L)+location.hash;if(L&&L!==BUILD){var k='ssbon-reload-'+L,tried=null;try{tried=sessionStorage.getItem(k);}catch(_){}if(!tried){try{sessionStorage.setItem(k,'1');}catch(_){}location.replace(fresh);return;}e.innerHTML='v'+BUILD+' · <a href="'+fresh+'" style="color:#e42939;font-weight:700;text-decoration:none;">↻ 새 버전 v'+L+' — 새로고침</a>';}else{e.textContent='v'+BUILD+(v.date?' · '+v.date:'');}if(v.note)e.title=v.note;}).catch(function(){});})();
 </script>
 </body>
 </html>
