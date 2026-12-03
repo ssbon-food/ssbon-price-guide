@@ -374,7 +374,7 @@
     b.querySelectorAll('[data-open]').forEach(x=>x.addEventListener('click',()=>openSaved(data[+x.dataset.open])));
     b.querySelectorAll('[data-share]').forEach(x=>x.addEventListener('click',()=>shareReport(data[+x.dataset.share],oldOf(data[+x.dataset.share]))));
     b.querySelectorAll('[data-unshare]').forEach(x=>x.addEventListener('click',()=>unshareReport(data[+x.dataset.unshare],oldOf(data[+x.dataset.unshare]))));
-    b.querySelectorAll('[data-del]').forEach(x=>x.addEventListener('click',async()=>{if(!confirm('이 보고서를 삭제할까요? (공유된 사본은 남습니다)'))return;await sb.from('review_analyses').delete().eq('id',data[+x.dataset.del].id);flash('삭제됨');renderMine();}));}
+    b.querySelectorAll('[data-del]').forEach(x=>x.addEventListener('click',async()=>{if(!confirm('이 보고서를 삭제할까요? 다른 사람에게 공유한 사본도 함께 삭제됩니다.'))return;const _id=data[+x.dataset.del].id;try{await sb.from('shared_review_analyses').delete().eq('source_id',_id).eq('shared_by',me.id);}catch(_){}await sb.from('review_analyses').delete().eq('id',_id);flash('삭제됨');renderMine();}));}
   async function unshareReport(r,old){
     if(!old.length)return;
     if(!confirm(`"${r.title}" 보고서 공유를 취소할까요?\n받은 사람(${shareTargetText(old.some(o=>o.shared_with==null)?null:[...new Set(old.flatMap(o=>o.shared_with||[]))])})에게 더 이상 보이지 않습니다.\n내 보관함의 원본 보고서는 그대로 남아요.`))return;
@@ -395,7 +395,7 @@
   async function pageInit(){selectTab('mine');}
 </script>
 <script>
-(function(){var BUILD='1.22.0';fetch('version.json',{cache:'no-store'}).then(function(r){return r.json();}).then(function(v){var e=document.getElementById('app-ver');if(!e){e=document.createElement('div');e.id='app-ver';e.style.cssText='position:fixed;right:8px;bottom:6px;font-size:11px;color:#8b95a1;background:rgba(255,255,255,.85);padding:2px 7px;border-radius:8px;z-index:9999;';document.body.appendChild(e);}var L=v.version,fresh=location.pathname+'?v='+encodeURIComponent(L)+location.hash;if(L&&L!==BUILD){var k='ssbon-reload-'+L,tried=null;try{tried=sessionStorage.getItem(k);}catch(_){}if(!tried){try{sessionStorage.setItem(k,'1');}catch(_){}location.replace(fresh);return;}e.innerHTML='v'+BUILD+' · <a href="'+fresh+'" style="color:#e42939;font-weight:700;text-decoration:none;">↻ 새 버전 v'+L+' — 새로고침</a>';}else{e.textContent='v'+BUILD+(v.date?' · '+v.date:'');}if(v.note)e.title=v.note;}).catch(function(){});})();
+(function(){var BUILD='1.22.1';fetch('version.json',{cache:'no-store'}).then(function(r){return r.json();}).then(function(v){var e=document.getElementById('app-ver');if(!e){e=document.createElement('div');e.id='app-ver';e.style.cssText='position:fixed;right:8px;bottom:6px;font-size:11px;color:#8b95a1;background:rgba(255,255,255,.85);padding:2px 7px;border-radius:8px;z-index:9999;';document.body.appendChild(e);}var L=v.version,fresh=location.pathname+'?v='+encodeURIComponent(L)+location.hash;if(L&&L!==BUILD){var k='ssbon-reload-'+L,tried=null;try{tried=sessionStorage.getItem(k);}catch(_){}if(!tried){try{sessionStorage.setItem(k,'1');}catch(_){}location.replace(fresh);return;}e.innerHTML='v'+BUILD+' · <a href="'+fresh+'" style="color:#e42939;font-weight:700;text-decoration:none;">↻ 새 버전 v'+L+' — 새로고침</a>';}else{e.textContent='v'+BUILD+(v.date?' · '+v.date:'');}if(v.note)e.title=v.note;}).catch(function(){});})();
 </script>
 </body>
 </html>
