@@ -95,3 +95,25 @@ body.rv #flash{border-radius:14px;background:var(--t-g800);}
 .ins-pri.p-높음{background:#ffeeee;color:var(--t-red);} .ins-pri.p-중간{background:#fff4e5;color:#c76a00;}
 .ins-team{font-size:11px;font-weight:700;padding:1px 7px;border-radius:6px;background:var(--t-blue-100);color:var(--t-blue-h);}
 .ins-foot{font-size:11.5px;color:var(--t-g500);margin-top:10px;}
+
+/* ── 보고서: 긍정/부정 감성 분포 ── */
+.sent{background:#fff;border:1px solid var(--t-g200);border-radius:16px;padding:16px 18px;}
+.sent-top{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px;}
+.sent-kpi{flex:1;min-width:160px;border-radius:12px;padding:12px 16px;}
+.sent-kpi.pos{background:var(--t-blue-50);} .sent-kpi.neg{background:var(--t-red-50);}
+.sent-kpi .v{font-size:28px;font-weight:800;line-height:1.1;} .sent-kpi .v small{font-size:16px;font-weight:700;margin-left:1px;}
+.sent-kpi.pos .v{color:var(--t-blue-h);} .sent-kpi.neg .v{color:var(--t-red);}
+.sent-kpi .l{font-size:13px;color:var(--t-g700);margin-top:3px;}
+.sent-bar{display:flex;height:12px;border-radius:8px;overflow:hidden;background:var(--t-g100);}
+.sent-bar span{display:block;height:100%;}
+.s-pos{background:var(--t-blue);} .s-mix{background:#a78bfa;} .s-neg{background:var(--t-red);} .s-none{background:#c4cad1;}
+.sent-leg{display:flex;flex-wrap:wrap;gap:6px 16px;margin:10px 0 4px;}
+.sent-leg a{font-size:13px;color:var(--t-g700);text-decoration:none;display:inline-flex;align-items:center;gap:6px;}
+.sent-leg a:hover{color:var(--t-g900);} .sent-leg a b{color:var(--t-g900);}
+.sent-leg i{width:10px;height:10px;border-radius:3px;display:inline-block;}
+/* ── 보고서: 키워드 표 머리를 내용과 구분 ── */
+table.agg thead th{background:var(--t-g100);color:var(--t-g700)!important;font-weight:700!important;font-size:13px;border-bottom:none!important;}
+table.agg{border-collapse:separate;border-spacing:0;}
+table.agg thead th:first-child{border-radius:10px 0 0 10px;} table.agg thead th:last-child{border-radius:0 10px 10px 0;}
+table.agg-pos thead th{background:var(--t-blue-100);color:var(--t-blue-h)!important;}
+table.agg-neg thead th{background:#ffe9eb;color:var(--t-red)!important;}
