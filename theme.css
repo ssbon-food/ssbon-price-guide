@@ -129,3 +129,16 @@ table.agg-neg thead th{background:#ffe9eb;color:var(--t-red)!important;}
 .ins-click{cursor:pointer;border-radius:8px;margin:0 -6px;padding-left:6px!important;padding-right:6px!important;transition:background .12s;}
 .ins-click:hover{background:var(--t-g50);}
 .ins-click:hover .ins-it{color:var(--t-blue-h);}
+
+/* ── 공유 대상 선택 ── */
+.share-ov{position:fixed;inset:0;background:rgba(0,20,40,.35);display:flex;align-items:center;justify-content:center;z-index:3000;}
+.share-box{background:#fff;border-radius:20px;width:min(440px,92vw);max-height:80vh;display:flex;flex-direction:column;padding:20px;box-shadow:0 12px 40px rgba(0,27,55,.2);}
+.share-h b{font-size:17px;color:var(--t-g900);} .share-h .hint{margin-top:2px;}
+.share-all{display:flex;align-items:center;gap:8px;margin:14px 0 8px;padding:10px 12px;border-radius:12px;background:var(--t-blue-50);font-size:14px;font-weight:600;cursor:pointer;}
+.share-q{border:1px solid var(--t-g200);border-radius:10px;padding:9px 12px;font-size:14px;font-family:inherit;margin-bottom:6px;}
+.share-q:focus{outline:none;border-color:var(--t-blue);}
+.share-list{overflow:auto;flex:1;min-height:120px;border-top:1px solid var(--t-g100);}
+.share-row{display:flex;align-items:center;gap:10px;padding:9px 6px;border-bottom:1px solid var(--t-g100);cursor:pointer;font-size:14px;}
+.share-row:hover{background:var(--t-g50);} .share-row.dis{opacity:.5;cursor:default;}
+.share-f{display:flex;justify-content:space-between;align-items:center;margin-top:12px;}
+.share-f button:disabled{opacity:.45;cursor:not-allowed;}
