@@ -58,7 +58,9 @@
   .ssbon-nav-btn:hover{background:#f2f4f6;}
   .ssbon-nav-btn.primary{color:#fff;background:#3182f6;border-color:#3182f6;}
   .ssbon-nav-btn.primary:hover{background:#1b64da;}
-  </style>
+    .role-help{margin-top:14px;background:#fff;border-radius:14px;padding:14px 18px;font-size:13px;color:#4e5968;line-height:1.7;}
+  .role-help ul{margin:6px 0 0 18px;} .role-help b{color:#191f28;}
+</style>
   <link rel="stylesheet" href="theme.css" />
 </head>
 <body>
@@ -142,6 +144,15 @@
         <tbody id="rows"></tbody>
       </table>
     </div>
+    <div class="role-help">
+      <b>역할 안내</b> (위에서부터 권한이 높은 순)
+      <ul>
+        <li><b>관리자</b> — 모든 기능 + 사용자 관리(승인·역할 변경·삭제)</li>
+        <li><b>편집자</b> — 가격정책 데이터 수정, 다른 사람의 키워드 사전·공유 보고서 수정·삭제. 사용자 관리는 불가</li>
+        <li><b>일반</b> — 조회와 리뷰 분석 사용, 본인이 만든 사전·보고서만 수정·삭제</li>
+        <li><b>승인 대기</b> — 가입만 된 상태. 관리자가 승인해야 사용 가능</li>
+      </ul>
+    </div>
     <p class="msg" id="msg"></p>
   </div>
 
@@ -157,14 +168,15 @@
     var adminBtn = document.getElementById('nav-admin-btn');
     var logoutBtn = document.getElementById('nav-logout-btn');
     if(who) who.textContent = (user.name||user.email||'');
-    if(role){ role.textContent = user.role||''; role.style.display='inline'; }
+    if(role){ role.textContent = ({admin:'관리자',master:'편집자',user:'일반',pending:'승인 대기'})[user.role]||user.role||''; role.style.display='inline'; }
     if(adminBtn) adminBtn.style.display = (user.role==='admin')?'inline-block':'none';
     if(logoutBtn){
       logoutBtn.style.display='inline-block';
       logoutBtn.onclick = async function(){ await sb.auth.signOut(); location.href='index.html'; };
     }
   }
-    const ROLES = ['pending','user','master','admin'];
+    const ROLES = ['admin','master','user','pending'];
+    const ROLE_LABEL = {admin:'관리자',master:'편집자',user:'일반',pending:'승인 대기'};
     let users = [];
     let me = null;
 
@@ -175,7 +187,7 @@
     function renderRows(){
       document.getElementById('rows').innerHTML = users.map((u, i) => {
         const pending = (u.role === 'pending');
-        const roleOpts = ROLES.map(r => '<option value="'+r+'"'+(r===u.role?' selected':'')+'>'+r+'</option>').join('');
+        const roleOpts = ROLES.map(r => '<option value="'+r+'"'+(r===u.role?' selected':'')+'>'+ROLE_LABEL[r]+'</option>').join('');
         return '<tr>' +
           '<td><input type="text" id="name-'+i+'" value="'+ (u.name ? u.name.replace(/"/g,'&quot;') : '') +'" placeholder="이름 입력" style="width:130px;padding:5px 8px;border:1px solid #d1d6db;border-radius:6px;font-size:14px;font-family:inherit;" /><div class="sub" style="margin-top:3px;">'+ u.email + (pending ? ' <span class="badge">승인대기</span>' : '') +'</div></td>' +
           '<td>'+ fmtDate(u.created_at) +'</td>' +
@@ -201,7 +213,7 @@
       if (error){ showMsg('저장 실패: ' + error.message); return false; }
       u.role = role; u.is_active = isActive;
       if (name !== undefined) u.name = name;
-      showMsg('"' + (u.name || u.email) + '" 저장됨 (역할: ' + role + ', 활성: ' + (isActive?'O':'X') + ')');
+      showMsg('"' + (u.name || u.email) + '" 저장됨 (역할: ' + (ROLE_LABEL[role]||role) + ', 활성: ' + (isActive?'O':'X') + ')');
       renderRows();
       return true;
     }
@@ -249,7 +261,7 @@
     })();
   </script>
 <script>
-(function(){var BUILD='1.15.0';fetch('version.json',{cache:'no-store'}).then(function(r){return r.json();}).then(function(v){var e=document.getElementById('app-ver');if(!e){e=document.createElement('div');e.id='app-ver';e.style.cssText='position:fixed;right:8px;bottom:6px;font-size:11px;color:#8b95a1;background:rgba(255,255,255,.85);padding:2px 7px;border-radius:8px;z-index:9999;';document.body.appendChild(e);}var L=v.version,fresh=location.pathname+'?v='+encodeURIComponent(L)+location.hash;if(L&&L!==BUILD){var k='ssbon-reload-'+L,tried=null;try{tried=sessionStorage.getItem(k);}catch(_){}if(!tried){try{sessionStorage.setItem(k,'1');}catch(_){}location.replace(fresh);return;}e.innerHTML='v'+BUILD+' · <a href="'+fresh+'" style="color:#e42939;font-weight:700;text-decoration:none;">↻ 새 버전 v'+L+' — 새로고침</a>';}else{e.textContent='v'+BUILD+(v.date?' · '+v.date:'');}if(v.note)e.title=v.note;}).catch(function(){});})();
+(function(){var BUILD='1.15.2';fetch('version.json',{cache:'no-store'}).then(function(r){return r.json();}).then(function(v){var e=document.getElementById('app-ver');if(!e){e=document.createElement('div');e.id='app-ver';e.style.cssText='position:fixed;right:8px;bottom:6px;font-size:11px;color:#8b95a1;background:rgba(255,255,255,.85);padding:2px 7px;border-radius:8px;z-index:9999;';document.body.appendChild(e);}var L=v.version,fresh=location.pathname+'?v='+encodeURIComponent(L)+location.hash;if(L&&L!==BUILD){var k='ssbon-reload-'+L,tried=null;try{tried=sessionStorage.getItem(k);}catch(_){}if(!tried){try{sessionStorage.setItem(k,'1');}catch(_){}location.replace(fresh);return;}e.innerHTML='v'+BUILD+' · <a href="'+fresh+'" style="color:#e42939;font-weight:700;text-decoration:none;">↻ 새 버전 v'+L+' — 새로고침</a>';}else{e.textContent='v'+BUILD+(v.date?' · '+v.date:'');}if(v.note)e.title=v.note;}).catch(function(){});})();
 </script>
 </body>
 </html>
