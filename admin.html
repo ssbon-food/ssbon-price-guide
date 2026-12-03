@@ -64,6 +64,11 @@
     .kp-row{display:flex;gap:6px;align-items:center;}
     .kp-row input{flex:1;min-width:0;font-family:inherit;font-size:13px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:#f9fafb;}
     .kp-status{font-size:12.5px;font-weight:600;margin:8px 0 0;} .kp-status.ok{color:var(--accent);} .kp-status.no{color:#e42939;}
+    .us-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px;}
+    .us-chips{display:flex;gap:6px;} .us-chips button{font-family:inherit;font-size:12.5px;font-weight:600;border:none;border-radius:999px;padding:6px 12px;background:#f2f4f6;color:#4e5968;cursor:pointer;} .us-chips button.on{background:var(--accent);color:#fff;}
+    .us-total{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:8px;} .us-kpi{background:#f9fafb;border-radius:10px;padding:10px 14px;min-width:120px;} .us-kpi b{display:block;font-size:18px;color:#191f28;} .us-kpi span{font-size:12px;color:#6b7684;}
+    .us-tbl td.n,.us-tbl th.n{text-align:right;white-space:nowrap;} .us-row{cursor:pointer;} .us-row:hover td{background:#f9fafb;}
+    .us-det td{background:#fbfcfd;font-size:12.5px;padding:6px 10px;} .us-kind{font-size:11px;font-weight:700;padding:1px 7px;border-radius:6px;background:#e8f3ff;color:#1b64da;}
   .role-help{margin-top:14px;background:#fff;border-radius:14px;padding:14px 18px;font-size:13px;color:#4e5968;line-height:1.7;}
   .role-help ul{margin:6px 0 0 18px;} .role-help b{color:#191f28;}
 </style>
@@ -161,6 +166,14 @@
         <tbody id="rows"></tbody>
       </table>
     </div>
+    <div class="panel keypanel" id="usage-panel">
+      <div class="us-head"><h2 class="kp-title" style="margin:0">AI 사용량</h2>
+        <div class="us-chips" id="us-chips"><button data-r="month" class="on">이번 달</button><button data-r="prev">지난 달</button><button data-r="30">최근 30일</button><button data-r="all">전체</button></div></div>
+      <div id="us-total" class="us-total"></div>
+      <div id="us-body"><p class="kp-sub">불러오는 중…</p></div>
+      <p class="kp-sub" style="margin-top:8px">비용은 토큰 수로 계산한 추정치예요(환율 1,450원 기준). 실제 청구액은 console.anthropic.com에서 확인하세요. 사용자 줄을 누르면 최근 작업 내역이 보여요.</p>
+    </div>
+
     <div class="role-help">
       <b>역할 안내</b> (위에서부터 권한이 높은 순)
       <ul>
@@ -195,6 +208,7 @@
     const ROLES = ['admin','master','user','pending'];
     const ROLE_LABEL = {admin:'관리자',master:'편집자',user:'일반',pending:'승인 대기'};
     let users = [];
+    const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
     let me = null;
 
     function showMsg(t){ document.getElementById('msg').textContent = t; }
@@ -283,6 +297,35 @@
       showMsg('팀 공용 키를 삭제했습니다.'); loadTeamKey();
     };
 
+    // AI 사용량
+    let usRange='month',usRows=[],usOpen=null;
+    function usFrom(r){const d=new Date();if(r==='month')return new Date(d.getFullYear(),d.getMonth(),1);if(r==='prev')return new Date(d.getFullYear(),d.getMonth()-1,1);if(r==='30')return new Date(Date.now()-30*864e5);return null;}
+    function usTo(r){const d=new Date();if(r==='prev')return new Date(d.getFullYear(),d.getMonth(),1);return null;}
+    const won=v=>Math.round(v||0).toLocaleString('ko-KR')+'원', num=v=>(v||0).toLocaleString('ko-KR');
+    async function loadUsage(){
+      const body=document.getElementById('us-body');body.innerHTML='<p class="kp-sub">불러오는 중…</p>';
+      const f=usFrom(usRange),t=usTo(usRange);const out=[],P=1000;
+      for(let o=0;;o+=P){let q=sb.from('api_usage').select('*').order('created_at',{ascending:false}).range(o,o+P-1);if(f)q=q.gte('created_at',f.toISOString());if(t)q=q.lt('created_at',t.toISOString());
+        const {data,error}=await q;if(error){body.innerHTML='<p class="kp-status no">불러오기 실패: '+esc(error.message)+' (db/api_usage.sql 실행 필요)</p>';document.getElementById('us-total').innerHTML='';return;}
+        out.push(...(data||[]));if(!data||data.length<P)break;}
+      usRows=out;renderUsage();
+    }
+    function renderUsage(){
+      const body=document.getElementById('us-body'),tot=document.getElementById('us-total');
+      const sum=usRows.reduce((a,r)=>{a.c+=+r.cost_krw||0;a.n++;a.t+=(r.input_tokens||0)+(r.output_tokens||0);return a;},{c:0,n:0,t:0});
+      tot.innerHTML=`<div class="us-kpi"><b>${won(sum.c)}</b><span>추정 비용</span></div><div class="us-kpi"><b>${num(sum.n)}</b><span>AI 작업 수</span></div><div class="us-kpi"><b>${num(Math.round(sum.t/1000))}K</b><span>토큰</span></div>`;
+      if(!usRows.length){body.innerHTML='<p class="kp-sub">이 기간의 사용 기록이 없어요.</p>';return;}
+      const by={};usRows.forEach(r=>{const k=r.user_id||'-';const b=by[k]=by[k]||{uid:k,c:0,n:0,i:0,o:0,kinds:{},last:r.created_at};b.c+=+r.cost_krw||0;b.n++;b.i+=r.input_tokens||0;b.o+=r.output_tokens||0;b.kinds[r.kind]=(b.kinds[r.kind]||0)+1;});
+      const name=uid=>{const u=(users||[]).find(x=>x.id===uid);return u?(u.name||u.email):'(삭제된 사용자)';};
+      const list=Object.values(by).sort((a,b)=>b.c-a.c);
+      let h='<table class="us-tbl"><thead><tr><th>사용자</th><th>작업</th><th class="n">입력/출력 토큰</th><th class="n">추정 비용</th><th class="n">최근 사용</th></tr></thead><tbody>';
+      list.forEach(b=>{h+=`<tr class="us-row" data-u="${esc(b.uid)}"><td><b>${esc(name(b.uid))}</b></td><td>${Object.entries(b.kinds).sort((x,y)=>y[1]-x[1]).map(([k,v])=>`<span class="us-kind">${esc(k)} ${v}</span>`).join(' ')}</td><td class="n">${num(Math.round(b.i/1000))}K / ${num(Math.round(b.o/1000))}K</td><td class="n"><b>${won(b.c)}</b></td><td class="n">${new Date(b.last).toLocaleDateString('ko-KR')}</td></tr>`;
+        if(usOpen===b.uid){usRows.filter(r=>(r.user_id||'-')===b.uid).slice(0,50).forEach(r=>{h+=`<tr class="us-det"><td>${new Date(r.created_at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}</td><td><span class="us-kind">${esc(r.kind)}</span> ${esc(r.label||'')}</td><td class="n">${num(r.input_tokens)} / ${num(r.output_tokens)}</td><td class="n">${won(r.cost_krw)}</td><td class="n">${num(r.calls)}회 호출</td></tr>`;});}});
+      body.innerHTML=h+'</tbody></table>';
+      body.querySelectorAll('.us-row').forEach(tr=>tr.addEventListener('click',()=>{usOpen=(usOpen===tr.dataset.u)?null:tr.dataset.u;renderUsage();}));
+    }
+    document.querySelectorAll('#us-chips button').forEach(b=>b.addEventListener('click',()=>{usRange=b.dataset.r;document.querySelectorAll('#us-chips button').forEach(x=>x.classList.toggle('on',x===b));usOpen=null;loadUsage();}));
+
     // 관리자 확인 게이트
     (async function guard(){
       const { data: { session } } = await sb.auth.getSession();
@@ -293,7 +336,7 @@
         document.getElementById('gate').style.display = 'none';
         me = p;
         initNav(p);
-        loadUsers();
+        loadUsers().then(loadUsage);
         loadTeamKey();
       } else {
         document.getElementById('gate').innerHTML = '<div><p>관리자 전용 페이지입니다</p><p style="font-size:13px;color:#6b7684;margin-top:8px;"><a href="./review-analyzer.html" style="color:#3182f6;">리뷰 분석기로 돌아가기</a></p></div>';
@@ -301,7 +344,7 @@
     })();
   </script>
 <script>
-(function(){var BUILD='1.22.1';fetch('version.json',{cache:'no-store'}).then(function(r){return r.json();}).then(function(v){var e=document.getElementById('app-ver');if(!e){e=document.createElement('div');e.id='app-ver';e.style.cssText='position:fixed;right:8px;bottom:6px;font-size:11px;color:#8b95a1;background:rgba(255,255,255,.85);padding:2px 7px;border-radius:8px;z-index:9999;';document.body.appendChild(e);}var L=v.version,fresh=location.pathname+'?v='+encodeURIComponent(L)+location.hash;if(L&&L!==BUILD){var k='ssbon-reload-'+L,tried=null;try{tried=sessionStorage.getItem(k);}catch(_){}if(!tried){try{sessionStorage.setItem(k,'1');}catch(_){}location.replace(fresh);return;}e.innerHTML='v'+BUILD+' · <a href="'+fresh+'" style="color:#e42939;font-weight:700;text-decoration:none;">↻ 새 버전 v'+L+' — 새로고침</a>';}else{e.textContent='v'+BUILD+(v.date?' · '+v.date:'');}if(v.note)e.title=v.note;}).catch(function(){});})();
+(function(){var BUILD='1.23.0';fetch('version.json',{cache:'no-store'}).then(function(r){return r.json();}).then(function(v){var e=document.getElementById('app-ver');if(!e){e=document.createElement('div');e.id='app-ver';e.style.cssText='position:fixed;right:8px;bottom:6px;font-size:11px;color:#8b95a1;background:rgba(255,255,255,.85);padding:2px 7px;border-radius:8px;z-index:9999;';document.body.appendChild(e);}var L=v.version,fresh=location.pathname+'?v='+encodeURIComponent(L)+location.hash;if(L&&L!==BUILD){var k='ssbon-reload-'+L,tried=null;try{tried=sessionStorage.getItem(k);}catch(_){}if(!tried){try{sessionStorage.setItem(k,'1');}catch(_){}location.replace(fresh);return;}e.innerHTML='v'+BUILD+' · <a href="'+fresh+'" style="color:#e42939;font-weight:700;text-decoration:none;">↻ 새 버전 v'+L+' — 새로고침</a>';}else{e.textContent='v'+BUILD+(v.date?' · '+v.date:'');}if(v.note)e.title=v.note;}).catch(function(){});})();
 </script>
 </body>
 </html>
