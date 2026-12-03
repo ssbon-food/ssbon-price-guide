@@ -417,6 +417,7 @@
   }
   // 날짜 문자열 → 'YYYY-MM-DD' (4자리·2자리 연도 모두), 실패 시 ''
   function isoDate(d){const t=''+(d||'');let m=t.match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/);if(!m){m=t.match(/(?:^|\D)(\d{2})[.\-/](\d{1,2})[.\-/](\d{1,2})(?!\d)/);if(m)m=[m[0],'20'+m[1],m[2],m[3]];}return m?m[1]+'-'+m[2].padStart(2,'0')+'-'+m[3].padStart(2,'0'):'';}
+  let chanManual=false;$('in-channel').addEventListener('input',()=>{chanManual=true;});
   let allReviews=[],period={from:'',to:'',min:'',max:''};
   function doParse(){
     allReviews=parseReviews($('ta-reviews').value).reviews;allReviews.forEach(r=>{r._d=isoDate(r.date);});
@@ -445,7 +446,7 @@
     const chan={},opt={},crS={},crN={};let rSum=0,rN=0;reviews.forEach(r=>{if(r.channel)chan[r.channel]=(chan[r.channel]||0)+1;if(r.option)opt[r.option]=(opt[r.option]||0)+1;if(r.rating!=null){rSum+=r.rating;rN++;if(r.channel){crS[r.channel]=(crS[r.channel]||0)+r.rating;crN[r.channel]=(crN[r.channel]||0)+1;}}});
     const ratingAvg=rN?rSum/rN:null;
     const chanArr=Object.entries(chan).sort((a,b)=>b[1]-a[1]),optArr=Object.entries(opt).sort((a,b)=>b[1]-a[1]);
-    if(chanArr.length&&!$('in-channel').value.trim())$('in-channel').value=chanArr.map(c=>c[0]).join(', ');
+    if(chanArr.length&&(!chanManual||!$('in-channel').value.trim())){$('in-channel').value=chanArr.map(c=>c[0]).join(', ');chanManual=false;}
     let html=total?`<div class="sumgrid"><div class="sumbox"><div class="n">${total}</div><div class="l">${(period.from||period.to)?'기간 내 리뷰':'전체 리뷰'}</div></div><div class="sumbox"><div class="n">${withC}</div><div class="l">내용 있음</div></div><div class="sumbox"><div class="n">${total-withC}</div><div class="l">내용 없음</div></div><div class="sumbox"><div class="n">${trial}</div><div class="l">체험단</div></div>${ratingAvg!=null?`<div class="sumbox"><div class="n">★${ratingAvg.toFixed(1)}</div><div class="l">평균 별점 (${rN})</div></div>`:''}<div class="sumbox"><div class="n" style="font-size:13px;padding-top:4px;">${esc(range)}</div><div class="l">기간</div></div></div>`:(allReviews.length?'<p class="hint">선택한 기간에 리뷰가 없습니다.</p>':'<p class="hint">인식된 리뷰가 없습니다. 형식을 확인해주세요.</p>');
     if(chanArr.length){const chTbl='<table class="agg"><tbody>'+chanArr.map(([k,v])=>`<tr><td>${esc(k)}</td><td class="n" style="width:60px;">${v}건</td><td class="n" style="width:54px;">${crN[k]?'★'+(crS[k]/crN[k]).toFixed(1):''}</td></tr>`).join('')+'</tbody></table>';html+=`<div class="mt12"><div class="hint" style="font-weight:700;margin-bottom:3px;">채널별 (${chanArr.length})</div>`+chTbl+'</div>';}
     if(optArr.length)html+=`<div class="mt12"><div class="hint" style="font-weight:700;margin-bottom:3px;">구매옵션별 (${optArr.length})</div>`+miniTable(optArr)+'</div>';
@@ -853,7 +854,7 @@
   function openCmpReviews(ci,pol,kw){const d=cmpItems[ci]||{ev:{},rowText:{}};const list=((d.ev||{})[pol]||{})[kw]||[];showReviewModal((cmpProds[ci]?cmpProds[ci].label:'')+' · '+kw+' ('+list.length+'건)',list,d.rowText||{});}
 </script>
 <script>
-(function(){var BUILD='1.21.0';fetch('version.json',{cache:'no-store'}).then(function(r){return r.json();}).then(function(v){var e=document.getElementById('app-ver');if(!e){e=document.createElement('div');e.id='app-ver';e.style.cssText='position:fixed;right:8px;bottom:6px;font-size:11px;color:#8b95a1;background:rgba(255,255,255,.85);padding:2px 7px;border-radius:8px;z-index:9999;';document.body.appendChild(e);}var L=v.version,fresh=location.pathname+'?v='+encodeURIComponent(L)+location.hash;if(L&&L!==BUILD){var k='ssbon-reload-'+L,tried=null;try{tried=sessionStorage.getItem(k);}catch(_){}if(!tried){try{sessionStorage.setItem(k,'1');}catch(_){}location.replace(fresh);return;}e.innerHTML='v'+BUILD+' · <a href="'+fresh+'" style="color:#e42939;font-weight:700;text-decoration:none;">↻ 새 버전 v'+L+' — 새로고침</a>';}else{e.textContent='v'+BUILD+(v.date?' · '+v.date:'');}if(v.note)e.title=v.note;}).catch(function(){});})();
+(function(){var BUILD='1.21.1';fetch('version.json',{cache:'no-store'}).then(function(r){return r.json();}).then(function(v){var e=document.getElementById('app-ver');if(!e){e=document.createElement('div');e.id='app-ver';e.style.cssText='position:fixed;right:8px;bottom:6px;font-size:11px;color:#8b95a1;background:rgba(255,255,255,.85);padding:2px 7px;border-radius:8px;z-index:9999;';document.body.appendChild(e);}var L=v.version,fresh=location.pathname+'?v='+encodeURIComponent(L)+location.hash;if(L&&L!==BUILD){var k='ssbon-reload-'+L,tried=null;try{tried=sessionStorage.getItem(k);}catch(_){}if(!tried){try{sessionStorage.setItem(k,'1');}catch(_){}location.replace(fresh);return;}e.innerHTML='v'+BUILD+' · <a href="'+fresh+'" style="color:#e42939;font-weight:700;text-decoration:none;">↻ 새 버전 v'+L+' — 새로고침</a>';}else{e.textContent='v'+BUILD+(v.date?' · '+v.date:'');}if(v.note)e.title=v.note;}).catch(function(){});})();
 </script>
 </body>
 </html>
