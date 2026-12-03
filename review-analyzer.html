@@ -109,8 +109,12 @@
 
 <nav class="ssbon-nav">
   <div class="ssbon-nav-inner">
-    <a class="ssbon-nav-brand" href="simulator.html"><span class="ssbon-nav-dot"></span>연구개발팀 업무도구</a><span id="app-ver" style="font-size:11px;color:#8b95a1;font-weight:600;white-space:nowrap;margin-left:2px;"></span>
+    <a class="ssbon-nav-brand" href="review-analyzer.html"><span class="ssbon-nav-dot"></span>연구개발팀 업무도구</a><span id="app-ver" style="font-size:11px;color:#8b95a1;font-weight:600;white-space:nowrap;margin-left:2px;"></span>
     <div class="ssbon-nav-links">
+      <div class="ssbon-navg">
+        <button type="button" class="ssbon-navg-btn" data-grp="review">리뷰분석<span class="ssbon-caret">▾</span></button>
+        <div class="ssbon-navg-menu"><a href="review-analyzer.html" data-nav="review-analyzer.html">리뷰 분석기</a><a href="review-compare.html" data-nav="review-compare.html">리뷰 비교</a><a href="review-keywords.html" data-nav="review-keywords.html">키워드 사전</a><a href="review-library.html" data-nav="review-library.html">보고서 보관함</a></div>
+      </div>
       <div class="ssbon-navg">
         <button type="button" class="ssbon-navg-btn" data-grp="price">가격정책 <span class="ssbon-beta">Beta</span><span class="ssbon-caret">▾</span></button>
         <div class="ssbon-navg-menu">
@@ -120,10 +124,6 @@
           <a href="channels.html" data-nav="channels.html">채널 마스터</a>
           <a href="freight.html" data-nav="freight.html">운반비 마스터</a>
         </div>
-      </div>
-      <div class="ssbon-navg">
-        <button type="button" class="ssbon-navg-btn" data-grp="review">리뷰분석<span class="ssbon-caret">▾</span></button>
-        <div class="ssbon-navg-menu"><a href="review-analyzer.html" data-nav="review-analyzer.html">리뷰 분석기</a><a href="review-compare.html" data-nav="review-compare.html">리뷰 비교</a><a href="review-keywords.html" data-nav="review-keywords.html">키워드 사전</a><a href="review-library.html" data-nav="review-library.html">보고서 보관함</a></div>
       </div>
     </div>
     <div class="ssbon-nav-right">
@@ -160,11 +160,6 @@
         <div class="fl"><label>품목 (가격정책과 별도)</label><div style="display:flex;gap:6px;"><select id="sel-product" style="flex:1;min-width:0;"><option value="">— 품목 선택 —</option></select><button class="btn btn-sm" type="button" id="btn-newproduct">+ 신규</button><button class="btn btn-sm" type="button" id="btn-delproduct" title="선택 품목 삭제">🗑</button></div></div>
         <div class="fl"><label>채널 (자동 인식됨)</label><input type="text" id="in-channel" placeholder="예: 컬리, 쿠팡" /></div>
       </div>
-      <div class="keybar">
-        <div class="fl"><label>개인 Anthropic API 키 <span style="font-weight:400;">(브라우저에만 저장)</span></label><input type="password" id="in-apikey" placeholder="sk-ant-..." autocomplete="off" /></div>
-        <button class="btn btn-sm" id="btn-savekey">키 저장</button><button class="btn btn-sm" id="btn-clearkey">키 삭제</button><span id="key-status" class="key-no">키 없음</span>
-      </div>
-      <p class="hint mt8">모델: <b>Claude Sonnet</b> · 호출: <b>개인 키(A)</b>. 키 발급: <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a></p>
       <p class="hint mt8">리뷰를 붙여넣으세요. 추출 포맷(번호. 날짜 | 작성자 | 옵션: … + 다음 줄 리뷰내용)과 한 줄=한 리뷰 둘 다 인식합니다.</p>
       <textarea id="ta-reviews" class="mt8" placeholder="리뷰 붙여넣기 / CSV·TSV 복사붙여넣기 / 아래에서 CSV·TSV 파일 첨부"></textarea>
       <div class="row mt8" style="align-items:center;"><input type="file" id="file-reviews" accept=".csv,.tsv,.txt" style="font-size:12px;" /><button class="btn btn-primary btn-sm" id="btn-parse">리뷰 인식</button></div>
@@ -251,7 +246,7 @@
   const API={mode:'personal',model:'claude-sonnet-5-5',proxyUrl:'',maxTokens:8000,
     async call(system,userText,maxTokens){
       if(this.mode==='proxy'){const sysStr=Array.isArray(system)?system.map(b=>b.text).join('\n\n'):system;const r=await fetch(this.proxyUrl,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({system:sysStr,user:userText,model:this.model})});if(!r.ok)throw new Error('프록시 오류 '+r.status+': '+(await r.text()));const j=await r.json();return j.text||'';}
-      const key=getApiKey();if(!key)throw new Error('개인 API 키를 먼저 저장하세요.');
+      const key=await getApiKey();if(!key)throw new Error(noKeyMsg());
       const payload=JSON.stringify({model:this.model,max_tokens:maxTokens||this.maxTokens,system,messages:[{role:'user',content:userText}]});
       for(let attempt=0;;attempt++){
         const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:payload});
@@ -260,11 +255,10 @@
         throw new Error('Claude API 오류 '+r.status+': '+(await r.text()));
       }
     }};
-  const KEY_LS='ssbon_anthropic_key';
-  const getApiKey=()=>localStorage.getItem(KEY_LS)||'';
-  function refreshKeyStatus(){const k=getApiKey(),el=$('key-status');if(k){el.textContent='키 저장됨 ('+k.slice(0,10)+'…)';el.className='key-ok';}else{el.textContent='키 없음';el.className='key-no';}}
-  $('btn-savekey').addEventListener('click',()=>{const v=$('in-apikey').value.trim();if(!v){flash('키를 입력하세요');return;}localStorage.setItem(KEY_LS,v);$('in-apikey').value='';refreshKeyStatus();flash('✓ 키 저장됨');});
-  $('btn-clearkey').addEventListener('click',()=>{localStorage.removeItem(KEY_LS);refreshKeyStatus();flash('키 삭제됨');});
+  const KEY_LS='ssbon_anthropic_key';try{localStorage.removeItem(KEY_LS);}catch(_){}
+  let _teamKey='';
+  async function getApiKey(){if(_teamKey)return _teamKey;try{const {data,error}=await sb.rpc('ssbon_team_api_key');if(!error&&data)_teamKey=data;}catch(_){}return _teamKey;}
+  function noKeyMsg(){return (me&&me.role==='admin')?'팀 공용 API 키가 없습니다. 상단 [사용자 관리]에서 키를 등록하세요.':'팀 공용 API 키가 아직 등록되지 않았습니다. 관리자에게 문의하세요.';}
   function repairJSON(t){
     let out='',inStr=false,esc=false;
     for(let i=0;i<t.length;i++){const ch=t[i];
@@ -294,7 +288,7 @@
   (async function guard(){
     const {data:{session}}=await sb.auth.getSession(); if(!session){location.href='./index.html';return;}
     let p=null; try{const r=await sb.from('users').select('*').eq('id',session.user.id).single();p=r.data;}catch(e){}
-    if(p&&p.is_active&&p.role!=='pending'){me=p;canEdit=(p.role==='master'||p.role==='admin');$('authGate').style.display='none';$('app').style.display='block';initNav(p);refreshKeyStatus();await loadProducts();initViewNav();}
+    if(p&&p.is_active&&p.role!=='pending'){me=p;canEdit=(p.role==='master'||p.role==='admin');$('authGate').style.display='none';$('app').style.display='block';initNav(p);await loadProducts();initViewNav();}
     else{$('gateMsg').textContent='승인 대기 중입니다';$('gateSub').textContent='관리자 승인이 완료되면 이용할 수 있습니다.';$('gateBtn').style.display='inline-block';}
   })();
 
@@ -469,7 +463,7 @@
 {"pos":[{"keyword":"...","terms":["..."],"note":""}],"neg":[{"keyword":"...","terms":["..."],"note":"..."}]}`;
   $('btn-derive').addEventListener('click',async()=>{
     if(!reviews.length){doParse();if(!reviews.length){flash('먼저 리뷰를 인식하세요');return;}}
-    if(!getApiKey()){flash('개인 API 키를 먼저 저장하세요');return;}
+    if(!(await getApiKey())){flash(noKeyMsg());return;}
     const prog=$('derive-prog');prog.style.display='block';prog.textContent='키워드 도출 중...';
     try{
       const withC=reviews.filter(r=>r.hasContent);
@@ -501,7 +495,7 @@
     const repToRows=new Map(),seenText=new Map(),uniqTargets=[];
     targets.forEach(r=>{const key=(r.text||'').replace(/\s+/g,' ').trim();if(seenText.has(key)){repToRows.get(seenText.get(key)).push(r.row_no);}else{seenText.set(key,r.row_no);repToRows.set(r.row_no,[r.row_no]);uniqTargets.push(r);}});
     rowText={};reviews.forEach(r=>{rowText[r.row_no]=r.text;});
-    if(!getApiKey()){showErr('개인 API 키를 먼저 저장하세요.');return;}
+    if(!(await getApiKey())){showErr(noKeyMsg());return;}
     const btn=$('btn-analyze');btn.disabled=true;const prog=$('progress');prog.style.display='block';$('progwrap').style.display='block';$('progfill').style.width='0%';
     const codeMap={};
     const kwText='[긍정 키워드] (코드 = 의미)\n'+(posKw.map((k,i)=>{const c='P'+i;codeMap[c]={polarity:'pos',keyword:k.keyword};codeMap[k.keyword]=codeMap[c];return c+' = '+k.keyword;}).join('\n')||'(없음)')+'\n\n[부정 키워드] (코드 = 의미)\n'+(negKw.map((k,i)=>{const c='N'+i;codeMap[c]={polarity:'neg',keyword:k.keyword};codeMap[k.keyword]=codeMap[c];return c+' = '+k.keyword;}).join('\n')||'(없음)');
@@ -782,7 +776,7 @@
   function openCmpReviews(ci,pol,kw){const d=cmpItems[ci]||{ev:{},rowText:{}};const list=((d.ev||{})[pol]||{})[kw]||[];showReviewModal((cmpProds[ci]?cmpProds[ci].label:'')+' · '+kw+' ('+list.length+'건)',list,d.rowText||{});}
 </script>
 <script>
-(function(){var BUILD='1.18.2';fetch('version.json',{cache:'no-store'}).then(function(r){return r.json();}).then(function(v){var e=document.getElementById('app-ver');if(!e){e=document.createElement('div');e.id='app-ver';e.style.cssText='position:fixed;right:8px;bottom:6px;font-size:11px;color:#8b95a1;background:rgba(255,255,255,.85);padding:2px 7px;border-radius:8px;z-index:9999;';document.body.appendChild(e);}var L=v.version,fresh=location.pathname+'?v='+encodeURIComponent(L)+location.hash;if(L&&L!==BUILD){var k='ssbon-reload-'+L,tried=null;try{tried=sessionStorage.getItem(k);}catch(_){}if(!tried){try{sessionStorage.setItem(k,'1');}catch(_){}location.replace(fresh);return;}e.innerHTML='v'+BUILD+' · <a href="'+fresh+'" style="color:#e42939;font-weight:700;text-decoration:none;">↻ 새 버전 v'+L+' — 새로고침</a>';}else{e.textContent='v'+BUILD+(v.date?' · '+v.date:'');}if(v.note)e.title=v.note;}).catch(function(){});})();
+(function(){var BUILD='1.19.0';fetch('version.json',{cache:'no-store'}).then(function(r){return r.json();}).then(function(v){var e=document.getElementById('app-ver');if(!e){e=document.createElement('div');e.id='app-ver';e.style.cssText='position:fixed;right:8px;bottom:6px;font-size:11px;color:#8b95a1;background:rgba(255,255,255,.85);padding:2px 7px;border-radius:8px;z-index:9999;';document.body.appendChild(e);}var L=v.version,fresh=location.pathname+'?v='+encodeURIComponent(L)+location.hash;if(L&&L!==BUILD){var k='ssbon-reload-'+L,tried=null;try{tried=sessionStorage.getItem(k);}catch(_){}if(!tried){try{sessionStorage.setItem(k,'1');}catch(_){}location.replace(fresh);return;}e.innerHTML='v'+BUILD+' · <a href="'+fresh+'" style="color:#e42939;font-weight:700;text-decoration:none;">↻ 새 버전 v'+L+' — 새로고침</a>';}else{e.textContent='v'+BUILD+(v.date?' · '+v.date:'');}if(v.note)e.title=v.note;}).catch(function(){});})();
 </script>
 </body>
 </html>

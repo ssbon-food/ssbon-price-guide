@@ -58,7 +58,13 @@
   .ssbon-nav-btn:hover{background:#f2f4f6;}
   .ssbon-nav-btn.primary{color:#fff;background:#3182f6;border-color:#3182f6;}
   .ssbon-nav-btn.primary:hover{background:#1b64da;}
-    .role-help{margin-top:14px;background:#fff;border-radius:14px;padding:14px 18px;font-size:13px;color:#4e5968;line-height:1.7;}
+    .keypanel{margin-bottom:14px;padding:16px 18px;}
+    .kp-title{font-size:15px;font-weight:700;color:#191f28;margin:0 0 4px;}
+    .kp-sub{font-size:12.5px;color:#6b7684;margin:0 0 10px;} .kp-sub a{color:var(--accent);}
+    .kp-row{display:flex;gap:6px;align-items:center;}
+    .kp-row input{flex:1;min-width:0;font-family:inherit;font-size:13px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:#f9fafb;}
+    .kp-status{font-size:12.5px;font-weight:600;margin:8px 0 0;} .kp-status.ok{color:var(--accent);} .kp-status.no{color:#e42939;}
+  .role-help{margin-top:14px;background:#fff;border-radius:14px;padding:14px 18px;font-size:13px;color:#4e5968;line-height:1.7;}
   .role-help ul{margin:6px 0 0 18px;} .role-help b{color:#191f28;}
 </style>
   <link rel="stylesheet" href="theme.css" />
@@ -78,8 +84,12 @@
 .ssbon-navg-menu a.active{background:#e8f3ff;color:#3182f6;}
 </style>
   <div class="ssbon-nav-inner">
-    <a class="ssbon-nav-brand" href="simulator.html"><span class="ssbon-nav-dot"></span>연구개발팀 업무도구</a><span id="app-ver" style="font-size:11px;color:#8b95a1;font-weight:600;white-space:nowrap;margin-left:2px;"></span>
+    <a class="ssbon-nav-brand" href="review-analyzer.html"><span class="ssbon-nav-dot"></span>연구개발팀 업무도구</a><span id="app-ver" style="font-size:11px;color:#8b95a1;font-weight:600;white-space:nowrap;margin-left:2px;"></span>
     <div class="ssbon-nav-links">
+      <div class="ssbon-navg">
+        <button type="button" class="ssbon-navg-btn" data-grp="review">리뷰분석<span class="ssbon-caret">▾</span></button>
+        <div class="ssbon-navg-menu"><a href="review-analyzer.html" data-nav="review-analyzer.html">리뷰 분석기</a><a href="review-compare.html" data-nav="review-compare.html">리뷰 비교</a><a href="review-keywords.html" data-nav="review-keywords.html">키워드 사전</a><a href="review-library.html" data-nav="review-library.html">보고서 보관함</a></div>
+      </div>
       <div class="ssbon-navg">
         <button type="button" class="ssbon-navg-btn" data-grp="price">가격정책 <span class="ssbon-beta">Beta</span><span class="ssbon-caret">▾</span></button>
         <div class="ssbon-navg-menu">
@@ -89,10 +99,6 @@
           <a href="channels.html" data-nav="channels.html">채널 마스터</a>
           <a href="freight.html" data-nav="freight.html">운반비 마스터</a>
         </div>
-      </div>
-      <div class="ssbon-navg">
-        <button type="button" class="ssbon-navg-btn" data-grp="review">리뷰분석<span class="ssbon-caret">▾</span></button>
-        <div class="ssbon-navg-menu"><a href="review-analyzer.html" data-nav="review-analyzer.html">리뷰 분석기</a><a href="review-compare.html" data-nav="review-compare.html">리뷰 비교</a><a href="review-keywords.html" data-nav="review-keywords.html">키워드 사전</a><a href="review-library.html" data-nav="review-library.html">보고서 보관함</a></div>
       </div>
     </div>
     <div class="ssbon-nav-right">
@@ -133,7 +139,18 @@
         <p class="eyebrow">순수본 · 연구개발팀 · 관리자</p>
         <h1>사용자 관리</h1>
       </div>
-      <a class="link" href="./simulator.html">← 시뮬레이터로</a>
+      <a class="link" href="./review-analyzer.html">← 리뷰 분석기로</a>
+    </div>
+
+    <div class="panel keypanel">
+      <h2 class="kp-title">팀 공용 Anthropic API 키</h2>
+      <p class="kp-sub">여기 등록한 키 1개를 승인된 직원 모두가 리뷰 분석·AI 인사이트에 함께 씁니다. 키 발급: <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a></p>
+      <div class="kp-row">
+        <input type="password" id="in-teamkey" placeholder="sk-ant-..." autocomplete="off" />
+        <button class="btn primary" id="btn-teamkey-save">키 저장</button>
+        <button class="btn ghost" id="btn-teamkey-del">키 삭제</button>
+      </div>
+      <p class="kp-status" id="teamkey-status">불러오는 중…</p>
     </div>
 
     <div class="panel">
@@ -244,6 +261,28 @@
       renderRows();
     }
 
+    // 팀 공용 API 키
+    async function loadTeamKey(){
+      const el=document.getElementById('teamkey-status');
+      const { data, error } = await sb.from('app_settings').select('v,updated_at').eq('k','anthropic_api_key').maybeSingle();
+      if (error){ el.className='kp-status no'; el.textContent='불러오기 실패: '+error.message+' (db/team_api_key.sql 실행 필요)'; return; }
+      if (data && data.v){ el.className='kp-status ok'; el.textContent='등록됨 ('+data.v.slice(0,10)+'…'+data.v.slice(-4)+') · '+new Date(data.updated_at).toLocaleString('ko-KR'); }
+      else { el.className='kp-status no'; el.textContent='등록된 키 없음 — 직원들이 분석을 실행할 수 없습니다.'; }
+    }
+    document.getElementById('btn-teamkey-save').onclick=async function(){
+      const inp=document.getElementById('in-teamkey'); const v=inp.value.trim();
+      if(!/^sk-ant-/.test(v)){ showMsg('sk-ant- 로 시작하는 키를 입력하세요.'); return; }
+      const { error } = await sb.from('app_settings').upsert({ k:'anthropic_api_key', v:v, updated_by: me.id, updated_at: new Date().toISOString() });
+      if (error){ showMsg('키 저장 실패: '+error.message); return; }
+      inp.value=''; showMsg('✓ 팀 공용 키를 저장했습니다.'); loadTeamKey();
+    };
+    document.getElementById('btn-teamkey-del').onclick=async function(){
+      if(!confirm('팀 공용 키를 삭제할까요? 삭제하면 모든 직원이 분석을 실행할 수 없습니다.')) return;
+      const { error } = await sb.from('app_settings').delete().eq('k','anthropic_api_key');
+      if (error){ showMsg('키 삭제 실패: '+error.message); return; }
+      showMsg('팀 공용 키를 삭제했습니다.'); loadTeamKey();
+    };
+
     // 관리자 확인 게이트
     (async function guard(){
       const { data: { session } } = await sb.auth.getSession();
@@ -255,13 +294,14 @@
         me = p;
         initNav(p);
         loadUsers();
+        loadTeamKey();
       } else {
-        document.getElementById('gate').innerHTML = '<div><p>관리자 전용 페이지입니다</p><p style="font-size:13px;color:#6b7684;margin-top:8px;"><a href="./simulator.html" style="color:#3182f6;">시뮬레이터로 돌아가기</a></p></div>';
+        document.getElementById('gate').innerHTML = '<div><p>관리자 전용 페이지입니다</p><p style="font-size:13px;color:#6b7684;margin-top:8px;"><a href="./review-analyzer.html" style="color:#3182f6;">리뷰 분석기로 돌아가기</a></p></div>';
       }
     })();
   </script>
 <script>
-(function(){var BUILD='1.18.2';fetch('version.json',{cache:'no-store'}).then(function(r){return r.json();}).then(function(v){var e=document.getElementById('app-ver');if(!e){e=document.createElement('div');e.id='app-ver';e.style.cssText='position:fixed;right:8px;bottom:6px;font-size:11px;color:#8b95a1;background:rgba(255,255,255,.85);padding:2px 7px;border-radius:8px;z-index:9999;';document.body.appendChild(e);}var L=v.version,fresh=location.pathname+'?v='+encodeURIComponent(L)+location.hash;if(L&&L!==BUILD){var k='ssbon-reload-'+L,tried=null;try{tried=sessionStorage.getItem(k);}catch(_){}if(!tried){try{sessionStorage.setItem(k,'1');}catch(_){}location.replace(fresh);return;}e.innerHTML='v'+BUILD+' · <a href="'+fresh+'" style="color:#e42939;font-weight:700;text-decoration:none;">↻ 새 버전 v'+L+' — 새로고침</a>';}else{e.textContent='v'+BUILD+(v.date?' · '+v.date:'');}if(v.note)e.title=v.note;}).catch(function(){});})();
+(function(){var BUILD='1.19.0';fetch('version.json',{cache:'no-store'}).then(function(r){return r.json();}).then(function(v){var e=document.getElementById('app-ver');if(!e){e=document.createElement('div');e.id='app-ver';e.style.cssText='position:fixed;right:8px;bottom:6px;font-size:11px;color:#8b95a1;background:rgba(255,255,255,.85);padding:2px 7px;border-radius:8px;z-index:9999;';document.body.appendChild(e);}var L=v.version,fresh=location.pathname+'?v='+encodeURIComponent(L)+location.hash;if(L&&L!==BUILD){var k='ssbon-reload-'+L,tried=null;try{tried=sessionStorage.getItem(k);}catch(_){}if(!tried){try{sessionStorage.setItem(k,'1');}catch(_){}location.replace(fresh);return;}e.innerHTML='v'+BUILD+' · <a href="'+fresh+'" style="color:#e42939;font-weight:700;text-decoration:none;">↻ 새 버전 v'+L+' — 새로고침</a>';}else{e.textContent='v'+BUILD+(v.date?' · '+v.date:'');}if(v.note)e.title=v.note;}).catch(function(){});})();
 </script>
 </body>
 </html>
