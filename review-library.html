@@ -325,7 +325,7 @@
     let cands;try{cands=(await loadShareCands()).filter(c=>!me||c.id!==me.id);}catch(e){alert(e.message);return resolve(null);}
     const sel=new Set(Array.isArray(preset)?preset:[]);let all=(preset===null);
     const ov=document.createElement('div');ov.className='share-ov';
-    ov.innerHTML=`<div class="share-box"><div class="share-h"><b>공유할 사람 선택</b><div class="hint">${esc(title||'')}</div></div><label class="share-all"><input type="checkbox" id="sh-all"> 모든 팀원 <span class="hint">(앞으로 가입하는 사람 포함)</span></label><input class="share-q" id="sh-q" placeholder="이름·이메일 검색"><div class="share-list" id="sh-list"></div><div class="share-f"><span class="hint" id="sh-cnt"></span><span><button class="btn btn-sm" id="sh-cancel">취소</button> <button class="btn btn-primary btn-sm" id="sh-ok">공유</button></span></div></div>`;
+    ov.innerHTML=`<div class="share-box"><div class="share-h"><b>${preset!==undefined?'공유 설정':'공유할 사람 선택'}</b><div class="hint">${esc(title||'')}</div></div><label class="share-all"><input type="checkbox" id="sh-all"> 모든 팀원 <span class="hint">(앞으로 가입하는 사람 포함)</span></label><input class="share-q" id="sh-q" placeholder="이름·이메일 검색"><div class="share-list" id="sh-list"></div><div class="share-f"><span class="hint" id="sh-cnt"></span><span>${preset!==undefined?'<button class="btn btn-sm sh-unshare" id="sh-unshare">공유 취소</button> ':''}<button class="btn btn-sm" id="sh-cancel">닫기</button> <button class="btn btn-primary btn-sm" id="sh-ok">${preset!==undefined?'대상 저장':'공유'}</button></span></div></div>`;
     document.body.appendChild(ov);
     const q=ov.querySelector('#sh-q'),list=ov.querySelector('#sh-list'),allCb=ov.querySelector('#sh-all'),cnt=ov.querySelector('#sh-cnt'),ok=ov.querySelector('#sh-ok');
     const upd=()=>{cnt.textContent=all?'모든 팀원에게 공유':(sel.size?sel.size+'명 선택됨':'받을 사람을 선택하세요');ok.disabled=!all&&!sel.size;};
@@ -335,6 +335,7 @@
     const close=v=>{ov.remove();resolve(v);};
     allCb.checked=all;allCb.addEventListener('change',()=>{all=allCb.checked;draw();});q.addEventListener('input',draw);
     ov.querySelector('#sh-cancel').onclick=()=>close(null);ov.addEventListener('click',e=>{if(e.target===ov)close(null);});
+    {const un=ov.querySelector('#sh-unshare');if(un)un.onclick=()=>close({unshare:true});}
     ok.onclick=()=>close({all,ids:[...sel]});draw();setTimeout(()=>q.focus(),30);
   });}
   async function insertShare(row){const{data,error}=await sb.from('shared_review_analyses').insert(row).select('id').single();if(error){if(/shared_with|source_id|column/i.test(error.message||''))throw new Error('공유 대상 지정 기능을 쓰려면 관리자가 db/review_share_targets.sql을 먼저 실행해야 합니다.');throw error;}return data;}
@@ -386,7 +387,7 @@
   async function renderMine(){const b=$('list');b.innerHTML='<div class="sc-empty">불러오는 중...</div>';const{data,error}=await sb.from('review_analyses').select('id,user_id,title,product_id,product_name,channel,review_count,pos_count,neg_count,summary,model,created_at').eq('user_id',me.id).order('created_at',{ascending:false});if(error){b.innerHTML='<div class="sc-empty">실패</div>';return;}if(!data||!data.length){b.innerHTML='<div class="sc-empty">저장된 보고서가 없어요. 리뷰 분석기에서 분석하면 보고서가 자동으로 저장됩니다.</div>';return;}
     let sharedMap={};try{await loadShareCands();}catch(e){}try{const{data:sh}=await sb.from('shared_review_analyses').select('*').eq('shared_by',me.id);(sh||[]).forEach(x=>{const k=x.source_id||('t:'+x.title);(sharedMap[k]=sharedMap[k]||[]).push(x);});}catch(e){}
     const oldOf=r=>sharedMap[r.id]||sharedMap['t:'+r.title]||[],tgtOf=ol=>ol.some(o=>o.shared_with==null)?null:[...new Set(ol.flatMap(o=>o.shared_with||[]))];
-    b.innerHTML=data.map((r,i)=>{const ol=oldOf(r),sh=ol.length>0;return itemRow(r.title,`${r.product_name||''}${r.channel?' · '+r.channel:''} · 긍정 ${r.pos_count}/부정 ${r.neg_count} · ${when(r.created_at)}${sh?' · 🌐 공유: '+shareTargetText(tgtOf(ol)):''}`,`<button class="btn btn-sm" data-open="${i}">보기</button><button class="btn btn-sm" data-share="${i}">${sh?'대상 변경':'공유'}</button>${sh?`<button class="btn btn-sm" data-unshare="${i}">공유 취소</button>`:''}<button class="btn btn-sm" data-ren="${i}">이름 수정</button><button class="btn btn-sm" data-del="${i}">삭제</button>`);}).join('');
+    b.innerHTML=data.map((r,i)=>{const ol=oldOf(r),sh=ol.length>0;return itemRow(r.title,`${r.product_name||''}${r.channel?' · '+r.channel:''} · 긍정 ${r.pos_count}/부정 ${r.neg_count} · ${when(r.created_at)}${sh?' · 🌐 공유: '+shareTargetText(tgtOf(ol)):''}`,`<button class="btn btn-sm" data-open="${i}">보기</button><button class="btn btn-sm" data-share="${i}">공유</button><button class="btn btn-sm" data-ren="${i}">이름 수정</button><button class="btn btn-sm" data-del="${i}">삭제</button>`);}).join('');
     b.querySelectorAll('[data-open]').forEach(x=>x.addEventListener('click',()=>openSaved(data[+x.dataset.open])));
     b.querySelectorAll('[data-share]').forEach(x=>x.addEventListener('click',()=>shareReport(data[+x.dataset.share],oldOf(data[+x.dataset.share]))));
     b.querySelectorAll('[data-unshare]').forEach(x=>x.addEventListener('click',()=>unshareReport(data[+x.dataset.unshare],oldOf(data[+x.dataset.unshare]))));
@@ -410,6 +411,7 @@
   async function shareReport(r,old){
     const preset=old.length?(old.some(o=>o.shared_with==null)?null:[...new Set(old.flatMap(o=>o.shared_with||[]))]):undefined;
     const t=await openShareDialog(r.title,preset);if(!t)return;
+    if(t.unshare){await unshareReport(r,old);return;}
     try{await insertShare({shared_by:me.id,shared_by_name:(me.name||me.email||''),source_id:r.id,shared_with:t.all?null:t.ids,title:r.title,product_id:r.product_id,product_name:r.product_name,channel:r.channel,review_count:r.review_count,pos_count:r.pos_count,neg_count:r.neg_count,summary:r.summary,model:r.model});}
     catch(e){alert('공유 실패: '+(e.message||e));return;}
     if(old.length){try{await sb.from('shared_review_analyses').delete().in('id',old.map(o=>o.id));}catch(e){}}
@@ -420,7 +422,7 @@
   async function pageInit(){selectTab('mine');}
 </script>
 <script>
-(function(){var BUILD='1.23.1';fetch('version.json',{cache:'no-store'}).then(function(r){return r.json();}).then(function(v){var e=document.getElementById('app-ver');if(!e){e=document.createElement('div');e.id='app-ver';e.style.cssText='position:fixed;right:8px;bottom:6px;font-size:11px;color:#8b95a1;background:rgba(255,255,255,.85);padding:2px 7px;border-radius:8px;z-index:9999;';document.body.appendChild(e);}var L=v.version,fresh=location.pathname+'?v='+encodeURIComponent(L)+location.hash;if(L&&L!==BUILD){var k='ssbon-reload-'+L,tried=null;try{tried=sessionStorage.getItem(k);}catch(_){}if(!tried){try{sessionStorage.setItem(k,'1');}catch(_){}location.replace(fresh);return;}e.innerHTML='v'+BUILD+' · <a href="'+fresh+'" style="color:#e42939;font-weight:700;text-decoration:none;">↻ 새 버전 v'+L+' — 새로고침</a>';}else{e.textContent='v'+BUILD+(v.date?' · '+v.date:'');}if(v.note)e.title=v.note;}).catch(function(){});})();
+(function(){var BUILD='1.23.2';fetch('version.json',{cache:'no-store'}).then(function(r){return r.json();}).then(function(v){var e=document.getElementById('app-ver');if(!e){e=document.createElement('div');e.id='app-ver';e.style.cssText='position:fixed;right:8px;bottom:6px;font-size:11px;color:#8b95a1;background:rgba(255,255,255,.85);padding:2px 7px;border-radius:8px;z-index:9999;';document.body.appendChild(e);}var L=v.version,fresh=location.pathname+'?v='+encodeURIComponent(L)+location.hash;if(L&&L!==BUILD){var k='ssbon-reload-'+L,tried=null;try{tried=sessionStorage.getItem(k);}catch(_){}if(!tried){try{sessionStorage.setItem(k,'1');}catch(_){}location.replace(fresh);return;}e.innerHTML='v'+BUILD+' · <a href="'+fresh+'" style="color:#e42939;font-weight:700;text-decoration:none;">↻ 새 버전 v'+L+' — 새로고침</a>';}else{e.textContent='v'+BUILD+(v.date?' · '+v.date:'');}if(v.note)e.title=v.note;}).catch(function(){});})();
 </script>
 </body>
 </html>

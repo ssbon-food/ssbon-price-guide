@@ -168,3 +168,5 @@ table.agg-neg thead th{background:#ffe9eb;color:var(--t-red)!important;}
 .cmp-sec-h.pos{background:var(--t-blue-50);color:var(--t-blue-h);} .cmp-sec-h.neg{background:var(--t-red-50);color:var(--t-red);}
 .cmp-kwrow{padding:10px 4px;border-bottom:1px solid var(--t-g100);} .cmp-kwrow:last-child{border-bottom:none;}
 .cmp-kw{font-size:13.5px;font-weight:700;color:var(--t-g900);margin-bottom:5px;}
+
+.sh-unshare{color:var(--t-red)!important;}
