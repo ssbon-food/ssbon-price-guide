@@ -8,6 +8,8 @@ create table if not exists public.app_settings (
 );
 
 alter table public.app_settings enable row level security;
+-- 새 표는 기본 권한이 자동 부여되지 않는 프로젝트가 있어 명시 (실제 접근은 아래 RLS가 관리자만 허용)
+grant select, insert, update, delete on public.app_settings to authenticated;
 
 drop policy if exists app_settings_admin_all on public.app_settings;
 create policy app_settings_admin_all on public.app_settings
