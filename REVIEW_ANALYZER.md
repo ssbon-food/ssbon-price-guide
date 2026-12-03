@@ -22,7 +22,7 @@
 
 ## 사용
 1. 로그인 후 상단 메뉴 **리뷰 분석기**.
-2. **① 설정**: 품목 선택 → (1단계) 개인 Anthropic API 키 입력·저장.
+2. **① 설정**: 품목 선택 → (API 키는 관리자가 [사용자 관리]에서 팀 공용 키로 1회 등록 — db/team_api_key.sql)
    - 키 발급: https://console.anthropic.com/settings/keys
    - 키는 사용자 브라우저(localStorage)에만 저장됩니다.
 3. **② 리뷰 입력**: 한 줄 = 한 리뷰로 붙여넣기(또는 CSV/TXT 업로드) → "리뷰 인식".
