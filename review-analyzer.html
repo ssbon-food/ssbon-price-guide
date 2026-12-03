@@ -59,6 +59,10 @@
     .mt8{margin-top:8px;} .mt12{margin-top:12px;}
     .keybar{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;} .keybar .fl{min-width:280px;}
     .key-ok{font-size:12px;color:var(--accent);font-weight:600;} .key-no{font-size:12px;color:var(--warn);font-weight:600;}
+    .pbar-f{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;}
+    .pbar-f b{font-weight:700;margin-right:2px;} .pbar-f input[type=date]{width:auto;padding:7px 10px;font-size:13px;}
+    .pchip{font-family:inherit;font-size:12.5px;font-weight:600;border:none;border-radius:999px;padding:6px 12px;background:var(--t-g100,#f2f4f6);color:var(--t-g700,#4e5968);cursor:pointer;}
+    .pchip.on{background:var(--t-blue,#3182f6);color:#fff;} .pf-info{font-size:12.5px;color:var(--t-blue,#3182f6);font-weight:600;margin-left:4px;}
     .sumgrid{display:flex;gap:8px;flex-wrap:wrap;}
     .sumbox{background:#f9fafb;border:1px solid var(--line);border-radius:9px;padding:8px 12px;min-width:92px;}
     .sumbox .n{font-size:18px;font-weight:700;color:var(--ink);} .sumbox .l{font-size:11px;color:var(--muted);}
@@ -162,6 +166,7 @@
       </div>
       <textarea id="ta-reviews" class="mt8" placeholder="리뷰 붙여넣기 / CSV·TSV 복사붙여넣기 / 아래에서 CSV·TSV 파일 첨부"></textarea>
       <div class="row mt8" style="align-items:center;"><input type="file" id="file-reviews" accept=".csv,.tsv,.txt" style="font-size:12px;" /><button class="btn btn-primary btn-sm" id="btn-parse">리뷰 인식</button></div>
+      <div id="period" class="mt12"></div>
       <div id="summary" class="mt12"></div>
     </div>
 
@@ -409,15 +414,38 @@
     el.textContent='예상 비용 ~약 '+won+'원';
     el.title=`고유 ${uniqN}건 기준 대략치 (실제는 캐싱·중복제거로 더 낮을 수 있음)`;
   }
+  // 날짜 문자열 → 'YYYY-MM-DD' (4자리·2자리 연도 모두), 실패 시 ''
+  function isoDate(d){const t=''+(d||'');let m=t.match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/);if(!m){m=t.match(/(?:^|\D)(\d{2})[.\-/](\d{1,2})[.\-/](\d{1,2})(?!\d)/);if(m)m=[m[0],'20'+m[1],m[2],m[3]];}return m?m[1]+'-'+m[2].padStart(2,'0')+'-'+m[3].padStart(2,'0'):'';}
+  let allReviews=[],period={from:'',to:'',min:'',max:''};
   function doParse(){
-    const {reviews:rv}=parseReviews($('ta-reviews').value); reviews=rv;
+    allReviews=parseReviews($('ta-reviews').value).reviews;allReviews.forEach(r=>{r._d=isoDate(r.date);});
+    const ds=allReviews.map(r=>r._d).filter(Boolean).sort();period={from:'',to:'',min:ds[0]||'',max:ds[ds.length-1]||''};
+    renderPeriod();applyPeriod();
+  }
+  function renderPeriod(){const el=$('period');if(!allReviews.length||!period.min){el.innerHTML='';return;}
+    const y=period.max.slice(0,4),py=String(+y-1);
+    const chip=(lb,f,t)=>`<button type="button" class="pchip${period.from===f&&period.to===t?' on':''}" data-f="${f}" data-t="${t}">${lb}</button>`;
+    el.innerHTML=`<div class="pbar-f"><b>분석 기간</b><input type="date" id="pf-from" min="${period.min}" max="${period.max}" value="${period.from||period.min}"><span>~</span><input type="date" id="pf-to" min="${period.min}" max="${period.max}" value="${period.to||period.max}">`
+      +chip('전체','','')+(period.min.slice(0,4)<y?chip(y+'년',y+'-01-01',y+'-12-31')+(period.min.slice(0,4)<=py?chip(py+'년',py+'-01-01',py+'-12-31'):''):'')
+      +`<span class="pf-info" id="pf-info"></span></div>`;
+    const on=()=>{let f=$('pf-from').value,t=$('pf-to').value;if(f&&t&&f>t)[f,t]=[t,f];period.from=(f&&f>period.min)?f:'';period.to=(t&&t<period.max)?t:'';renderPeriod();applyPeriod();};
+    $('pf-from').addEventListener('change',on);$('pf-to').addEventListener('change',on);
+    el.querySelectorAll('.pchip').forEach(b=>b.addEventListener('click',()=>{period.from=b.dataset.f;period.to=b.dataset.t;renderPeriod();applyPeriod();}));
+  }
+  function applyPeriod(){
+    const f=period.from,t=period.to,on=!!(f||t);
+    reviews=on?allReviews.filter(r=>r._d&&(!f||r._d>=f)&&(!t||r._d<=t)):allReviews.slice();
+    const info=$('pf-info');if(info){const nod=on?allReviews.filter(r=>!r._d).length:0;info.textContent=on?`전체 ${allReviews.length.toLocaleString('ko-KR')}건 중 ${reviews.length.toLocaleString('ko-KR')}건 분석`+(nod?` · 날짜 없는 ${nod}건 제외`:''):'';}
+    renderSummary();
+  }
+  function renderSummary(){
     const total=reviews.length,withC=reviews.filter(r=>r.hasContent).length,trial=reviews.filter(r=>r.trial).length;
-    const dates=reviews.map(r=>r.date).filter(Boolean).sort(),range=dates.length?`${dates[0]} ~ ${dates[dates.length-1]}`:'-';
+    const dates=reviews.map(r=>r._d).filter(Boolean).sort(),range=dates.length?`${dates[0].replace(/-/g,'.')} ~ ${dates[dates.length-1].replace(/-/g,'.')}`:'-';
     const chan={},opt={},crS={},crN={};let rSum=0,rN=0;reviews.forEach(r=>{if(r.channel)chan[r.channel]=(chan[r.channel]||0)+1;if(r.option)opt[r.option]=(opt[r.option]||0)+1;if(r.rating!=null){rSum+=r.rating;rN++;if(r.channel){crS[r.channel]=(crS[r.channel]||0)+r.rating;crN[r.channel]=(crN[r.channel]||0)+1;}}});
     const ratingAvg=rN?rSum/rN:null;
     const chanArr=Object.entries(chan).sort((a,b)=>b[1]-a[1]),optArr=Object.entries(opt).sort((a,b)=>b[1]-a[1]);
     if(chanArr.length&&!$('in-channel').value.trim())$('in-channel').value=chanArr.map(c=>c[0]).join(', ');
-    let html=total?`<div class="sumgrid"><div class="sumbox"><div class="n">${total}</div><div class="l">전체 리뷰</div></div><div class="sumbox"><div class="n">${withC}</div><div class="l">내용 있음</div></div><div class="sumbox"><div class="n">${total-withC}</div><div class="l">내용 없음</div></div><div class="sumbox"><div class="n">${trial}</div><div class="l">체험단</div></div>${ratingAvg!=null?`<div class="sumbox"><div class="n">★${ratingAvg.toFixed(1)}</div><div class="l">평균 별점 (${rN})</div></div>`:''}<div class="sumbox"><div class="n" style="font-size:13px;padding-top:4px;">${esc(range)}</div><div class="l">기간</div></div></div>`:'<p class="hint">인식된 리뷰가 없습니다. 형식을 확인해주세요.</p>';
+    let html=total?`<div class="sumgrid"><div class="sumbox"><div class="n">${total}</div><div class="l">${(period.from||period.to)?'기간 내 리뷰':'전체 리뷰'}</div></div><div class="sumbox"><div class="n">${withC}</div><div class="l">내용 있음</div></div><div class="sumbox"><div class="n">${total-withC}</div><div class="l">내용 없음</div></div><div class="sumbox"><div class="n">${trial}</div><div class="l">체험단</div></div>${ratingAvg!=null?`<div class="sumbox"><div class="n">★${ratingAvg.toFixed(1)}</div><div class="l">평균 별점 (${rN})</div></div>`:''}<div class="sumbox"><div class="n" style="font-size:13px;padding-top:4px;">${esc(range)}</div><div class="l">기간</div></div></div>`:(allReviews.length?'<p class="hint">선택한 기간에 리뷰가 없습니다.</p>':'<p class="hint">인식된 리뷰가 없습니다. 형식을 확인해주세요.</p>');
     if(chanArr.length){const chTbl='<table class="agg"><tbody>'+chanArr.map(([k,v])=>`<tr><td>${esc(k)}</td><td class="n" style="width:60px;">${v}건</td><td class="n" style="width:54px;">${crN[k]?'★'+(crS[k]/crN[k]).toFixed(1):''}</td></tr>`).join('')+'</tbody></table>';html+=`<div class="mt12"><div class="hint" style="font-weight:700;margin-bottom:3px;">채널별 (${chanArr.length})</div>`+chTbl+'</div>';}
     if(optArr.length)html+=`<div class="mt12"><div class="hint" style="font-weight:700;margin-bottom:3px;">구매옵션별 (${optArr.length})</div>`+miniTable(optArr)+'</div>';
     $('summary').innerHTML=html;
@@ -477,7 +505,7 @@
 - 출력은 오직 JSON 하나만. 설명/코드펜스 없이.
 {"pos":[{"keyword":"...","terms":["..."],"note":""}],"neg":[{"keyword":"...","terms":["..."],"note":"..."}]}`;
   $('btn-derive').addEventListener('click',async()=>{
-    if(!reviews.length){doParse();if(!reviews.length){flash('먼저 리뷰를 인식하세요');return;}}
+    if(!allReviews.length)doParse();if(!reviews.length){flash(allReviews.length?'선택한 기간에 리뷰가 없습니다':'먼저 리뷰를 인식하세요');return;}
     if(!(await getApiKey())){flash(noKeyMsg());return;}
     const prog=$('derive-prog');const pg=aiProgress(prog,'키워드 도출 중… (대표 리뷰 읽는 중)',2000,'키워드 정리 중…');
     try{
@@ -793,7 +821,7 @@
   function openCmpReviews(ci,pol,kw){const d=cmpItems[ci]||{ev:{},rowText:{}};const list=((d.ev||{})[pol]||{})[kw]||[];showReviewModal((cmpProds[ci]?cmpProds[ci].label:'')+' · '+kw+' ('+list.length+'건)',list,d.rowText||{});}
 </script>
 <script>
-(function(){var BUILD='1.19.3';fetch('version.json',{cache:'no-store'}).then(function(r){return r.json();}).then(function(v){var e=document.getElementById('app-ver');if(!e){e=document.createElement('div');e.id='app-ver';e.style.cssText='position:fixed;right:8px;bottom:6px;font-size:11px;color:#8b95a1;background:rgba(255,255,255,.85);padding:2px 7px;border-radius:8px;z-index:9999;';document.body.appendChild(e);}var L=v.version,fresh=location.pathname+'?v='+encodeURIComponent(L)+location.hash;if(L&&L!==BUILD){var k='ssbon-reload-'+L,tried=null;try{tried=sessionStorage.getItem(k);}catch(_){}if(!tried){try{sessionStorage.setItem(k,'1');}catch(_){}location.replace(fresh);return;}e.innerHTML='v'+BUILD+' · <a href="'+fresh+'" style="color:#e42939;font-weight:700;text-decoration:none;">↻ 새 버전 v'+L+' — 새로고침</a>';}else{e.textContent='v'+BUILD+(v.date?' · '+v.date:'');}if(v.note)e.title=v.note;}).catch(function(){});})();
+(function(){var BUILD='1.20.0';fetch('version.json',{cache:'no-store'}).then(function(r){return r.json();}).then(function(v){var e=document.getElementById('app-ver');if(!e){e=document.createElement('div');e.id='app-ver';e.style.cssText='position:fixed;right:8px;bottom:6px;font-size:11px;color:#8b95a1;background:rgba(255,255,255,.85);padding:2px 7px;border-radius:8px;z-index:9999;';document.body.appendChild(e);}var L=v.version,fresh=location.pathname+'?v='+encodeURIComponent(L)+location.hash;if(L&&L!==BUILD){var k='ssbon-reload-'+L,tried=null;try{tried=sessionStorage.getItem(k);}catch(_){}if(!tried){try{sessionStorage.setItem(k,'1');}catch(_){}location.replace(fresh);return;}e.innerHTML='v'+BUILD+' · <a href="'+fresh+'" style="color:#e42939;font-weight:700;text-decoration:none;">↻ 새 버전 v'+L+' — 새로고침</a>';}else{e.textContent='v'+BUILD+(v.date?' · '+v.date:'');}if(v.note)e.title=v.note;}).catch(function(){});})();
 </script>
 </body>
 </html>
