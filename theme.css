@@ -149,3 +149,11 @@ table.agg-neg thead th{background:#ffe9eb;color:var(--t-red)!important;}
 .aiprog-t .p{color:var(--t-blue,#3182f6);font-size:14px;font-variant-numeric:tabular-nums;}
 .aiprog-bar{height:8px;border-radius:6px;background:#e5e8eb;overflow:hidden;}
 .aiprog-bar>span{display:block;height:100%;width:0;background:var(--t-blue,#3182f6);border-radius:6px;transition:width .35s ease;}
+
+/* 리뷰 비교: 요약표·자사·AI 비교 인사이트 */
+.cdot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:0;}
+.cbase{font-size:11px;font-weight:700;padding:1px 7px;border-radius:6px;background:var(--t-blue-100);color:var(--t-blue-h);}
+.cbase-pick{font-size:12px;color:var(--t-g600);cursor:pointer;white-space:nowrap;}
+.cmp-sum table td{vertical-align:middle;}
+.cmp-prods{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;}
+.cmp-prods .ins-sec{margin-top:0;}
