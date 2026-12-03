@@ -76,3 +76,22 @@ body.rv .tab{background:var(--t-g100);color:var(--t-g700);border-radius:10px;}
 body.rv .tab.active{background:var(--t-blue);color:#fff;}
 body.rv .sc-item{border-bottom:1px solid var(--t-g100);}
 body.rv #flash{border-radius:14px;background:var(--t-g800);}
+
+/* ── AI 인사이트(보고서) ── */
+.insight{background:var(--t-blue-50);border-radius:16px;padding:18px 20px;}
+.ins-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px;}
+.ins-title{font-size:16px;font-weight:700;color:var(--t-g900);margin-right:4px;}
+.ins-headline{font-size:16px;font-weight:700;color:var(--t-blue-h);line-height:1.5;margin:6px 0 12px;}
+.ins-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;} @media(max-width:720px){.ins-grid{grid-template-columns:1fr;}}
+.ins-sec{background:#fff;border-radius:12px;padding:12px 14px;margin-top:10px;}
+.ins-grid .ins-sec{margin-top:0;}
+.ins-sec-t{font-size:13px;font-weight:700;color:var(--t-g700);margin-bottom:6px;}
+.ins-sec.good .ins-sec-t{color:var(--t-blue-h);} .ins-sec.bad .ins-sec-t{color:var(--t-red);}
+.ins-item{padding:7px 0;border-top:1px solid var(--t-g100);} .ins-item:first-of-type{border-top:none;}
+.ins-it{font-size:14px;font-weight:600;color:var(--t-g900);}
+.ins-id{font-size:13px;color:var(--t-g700);line-height:1.6;margin-top:2px;}
+.ins-ev{font-size:12px;color:var(--t-g500);margin-top:3px;}
+.ins-pri{font-size:11px;font-weight:700;padding:1px 7px;border-radius:6px;background:var(--t-g100);color:var(--t-g700);}
+.ins-pri.p-높음{background:#ffeeee;color:var(--t-red);} .ins-pri.p-중간{background:#fff4e5;color:#c76a00;}
+.ins-team{font-size:11px;font-weight:700;padding:1px 7px;border-radius:6px;background:var(--t-blue-100);color:var(--t-blue-h);}
+.ins-foot{font-size:11.5px;color:var(--t-g500);margin-top:10px;}
