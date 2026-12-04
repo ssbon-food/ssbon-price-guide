@@ -66,6 +66,8 @@
     .sumgrid{display:flex;gap:8px;flex-wrap:wrap;}
     .sumbox{background:#f9fafb;border:1px solid var(--line);border-radius:9px;padding:8px 12px;min-width:92px;}
     .sumbox .n{font-size:18px;font-weight:700;color:var(--ink);} .sumbox .l{font-size:11px;color:var(--muted);}
+    .setchip{font-size:12px;font-weight:600;color:var(--muted);background:#f2f4f6;border-radius:999px;padding:3px 10px;margin-left:8px;vertical-align:2px;} .setchip.on{color:var(--accent);background:var(--accent-soft);}
+    .set-pv{grid-template-columns:1fr 1fr;gap:8px;padding:4px 0 12px;border-bottom:1px solid var(--line);} .set-pv .kwcol{padding:10px;} .pv-chip{display:inline-block;font-size:12px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:2px 9px;margin:2px 3px 2px 0;}
     .setinfo{font-size:12px;color:var(--muted);background:#f9fafb;border:1px solid var(--line);border-radius:8px;padding:7px 11px;margin-bottom:10px;}
     .setinfo b{color:var(--ink);}
     .kwcols{display:grid;grid-template-columns:1fr 1fr;gap:12px;} @media(max-width:720px){.kwcols{grid-template-columns:1fr;}}
@@ -117,7 +119,7 @@
     <div class="ssbon-nav-links">
       <div class="ssbon-navg">
         <button type="button" class="ssbon-navg-btn" data-grp="review">리뷰분석<span class="ssbon-caret">▾</span></button>
-        <div class="ssbon-navg-menu"><a href="review-analyzer.html" data-nav="review-analyzer.html">리뷰 분석기</a><a href="review-compare.html" data-nav="review-compare.html">리뷰 비교</a><a href="review-keywords.html" data-nav="review-keywords.html">키워드 사전</a><a href="review-library.html" data-nav="review-library.html">보고서 보관함</a></div>
+        <div class="ssbon-navg-menu"><a href="review-analyzer.html" data-nav="review-analyzer.html">리뷰 분석기</a><a href="review-compare.html" data-nav="review-compare.html">리뷰 비교</a><a href="review-library.html" data-nav="review-library.html">보고서 보관함</a></div>
       </div>
       <div class="ssbon-navg">
         <button type="button" class="ssbon-navg-btn" data-grp="price">가격정책 <span class="ssbon-beta">Beta</span><span class="ssbon-caret">▾</span></button>
@@ -159,37 +161,36 @@
 
     <!-- ① 설정 & 리뷰 입력 -->
     <div class="card">
-      <div class="card-title"><span>① 설정 &amp; 리뷰 입력</span></div>
+      <div class="card-title"><span>① 리뷰 입력</span></div>
       <div class="row">
-        <div class="fl"><label>품목</label><div style="display:flex;gap:6px;"><select id="sel-product" style="flex:1;min-width:0;"><option value="">— 품목 선택 —</option></select><button class="btn btn-sm" type="button" id="btn-newproduct">+ 신규</button><button class="btn btn-sm" type="button" id="btn-delproduct" title="선택 품목 삭제">🗑</button></div></div>
+        <div class="fl"><label>품목</label><div style="display:flex;gap:6px;"><select id="sel-product" style="flex:1;min-width:0;"><option value="">— 품목 선택 —</option></select><button class="btn btn-sm" type="button" id="btn-newproduct" title="품목 추가">+ 추가</button><button class="btn btn-sm" type="button" id="btn-delproduct" title="선택 품목 삭제">🗑</button></div></div>
         <div class="fl"><label>채널</label><input type="text" id="in-channel" placeholder="예: 컬리, 쿠팡" /></div>
       </div>
-      <textarea id="ta-reviews" class="mt8" placeholder="리뷰 붙여넣기 / CSV·TSV 복사붙여넣기 / 아래에서 CSV·TSV 파일 첨부"></textarea>
-      <div class="row mt8" style="align-items:center;"><input type="file" id="file-reviews" accept=".csv,.tsv,.txt" style="font-size:12px;" /><button class="btn btn-primary btn-sm" id="btn-parse">리뷰 인식</button></div>
+      <textarea id="ta-reviews" class="mt8" placeholder="리뷰를 붙여넣거나 CSV·TSV 파일을 선택하세요"></textarea>
+      <div class="mt8" style="display:flex;gap:6px;align-items:center;"><button class="btn btn-primary btn-sm" id="btn-parse">리뷰 인식</button><label class="btn btn-sm" style="cursor:pointer;">파일 선택<input type="file" id="file-reviews" accept=".csv,.tsv,.txt" style="display:none;" /></label><span class="hint" id="file-name"></span></div>
       <div id="period" class="mt12"></div>
       <div id="summary" class="mt12"></div>
     </div>
 
     <!-- ② 키워드 & 키워드 사전 -->
     <div class="card off" id="card-kw">
-      <div class="card-title"><span>② 키워드 &amp; 키워드 사전</span>
+      <div class="card-title"><span>② 키워드 <span class="setchip" id="set-info">사전 미저장</span></span>
         <span>
-          <button class="btn btn-sm" id="btn-loadset">📥 사전 불러오기</button>
-          <button class="btn btn-sm" id="btn-derive">✨ AI 키워드 자동 도출</button>
-          <button class="btn btn-sm" id="btn-dedupe">🧹 중복 정리</button>
-          <button class="btn btn-sm" id="btn-saveset">💾 사전 저장</button>
+          <button class="btn btn-sm" id="btn-loadset">📚 사전</button>
+          <button class="btn btn-sm" id="btn-derive">✨ AI 도출</button>
+          <button class="btn btn-sm" id="btn-dedupe">중복 정리</button>
+          <button class="btn btn-sm" id="btn-saveset">💾 저장</button>
         </span>
       </div>
-      <div class="setinfo" id="set-info">현재 키워드 사전: <b>(미저장)</b></div>
       <div class="progress" id="derive-prog"></div>
       <div class="kwcols mt12">
         <div class="kwcol pos">
-          <h4>긍정 키워드 <span class="hint" id="pos-cnt"></span></h4>
+          <h4>긍정 <span class="hint" id="pos-cnt"></span></h4>
           <div id="pos-list"></div>
           <div class="kwadd"><input type="text" id="pos-add-k" placeholder="키워드 추가" /><button class="btn btn-sm" data-add="pos">추가</button></div>
         </div>
         <div class="kwcol neg">
-          <h4>부정 키워드 <span class="hint" id="neg-cnt"></span></h4>
+          <h4>부정 <span class="hint" id="neg-cnt"></span></h4>
           <div id="neg-list"></div>
           <div class="kwadd"><input type="text" id="neg-add-k" placeholder="키워드 추가" /><button class="btn btn-sm" data-add="neg">추가</button></div>
         </div>
@@ -199,7 +200,7 @@
     <!-- ③ 분석 -->
     <div class="card off" id="card-run">
       <div class="card-title"><span>③ 분석</span></div>
-      <button class="btn btn-primary" id="btn-analyze">🔍 이 키워드로 정량 분석</button><span id="est-cost" style="font-size:12px;color:#8a978f;margin-left:9px;white-space:nowrap;"></span>
+      <button class="btn btn-primary" id="btn-analyze">분석 시작</button><span id="est-cost" style="font-size:12px;color:#8a978f;margin-left:9px;white-space:nowrap;"></span>
       <div class="progress" id="progress"></div>
       <div id="progwrap"><div class="pbar"><span id="progfill"></span></div></div>
       <div class="err" id="error"></div>
@@ -207,7 +208,7 @@
 
     <!-- ④ 보고서 -->
     <div class="card" id="result-card" style="display:none;">
-      <div class="card-title"><span>④ 보고서</span><span><button class="btn btn-sm" id="btn-save">💾 제목 바꿔 저장</button> <button class="btn btn-sm" id="btn-share">📤 다른사람과 공유</button> <button class="btn btn-sm" id="btn-close-report">✕ 닫기</button></span></div>
+      <div class="card-title"><span>④ 보고서</span><span><button class="btn btn-sm" id="btn-save">이름 변경</button> <button class="btn btn-sm" id="btn-share">공유</button> <button class="btn btn-sm" id="btn-close-report">✕ 닫기</button></span></div>
       <div id="report"></div>
     </div>
 
@@ -227,7 +228,7 @@
 </div></div>
 <!-- 키워드 사전 -->
 <div class="modal-bg" id="set-bg"><div class="modal">
-  <div class="modal-head"><h3>키워드 사전 불러오기</h3><button class="btn btn-sm" id="set-close">닫기</button></div>
+  <div class="modal-head"><h3>키워드 사전</h3><button class="btn btn-sm" id="set-close">닫기</button></div>
   <div class="modal-body" id="set-body"></div>
 </div></div>
 <!-- 제품 비교 선택 -->
@@ -467,7 +468,7 @@
     estimateCost();
   }
   $('btn-parse').addEventListener('click',doParse);
-  $('file-reviews').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{$('ta-reviews').value=rd.result;doParse();};rd.readAsText(f,'utf-8');});
+  $('file-reviews').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;$('file-name').textContent=f.name;const rd=new FileReader();rd.onload=()=>{$('ta-reviews').value=rd.result;doParse();};rd.readAsText(f,'utf-8');});
 
   // 키워드 에디터
   function renderKw(){
@@ -482,17 +483,21 @@
   document.querySelectorAll('[data-add]').forEach(b=>b.addEventListener('click',()=>{const pol=b.dataset.add,kEl=$(pol+'-add-k'),k=kEl.value.trim();if(!k)return;(pol==='pos'?posKw:negKw).push({keyword:k,terms:[]});kEl.value='';renderKw();}));
 
   // 키워드 사전 (독립형)
-  function setInfo(){ $('set-info').innerHTML = currentSet.id ? `현재 키워드 사전: <b>${esc(currentSet.name)}</b> · 저장자 ${esc(currentSet.by||'')} · ${esc(when(currentSet.at))}` : '현재 키워드 사전: <b>(미저장)</b>'; }
+  function setInfo(){ const e=$('set-info');e.textContent = currentSet.id ? '사전: '+currentSet.name : '사전 미저장';e.title=currentSet.id?`저장자 ${currentSet.by||''} · ${when(currentSet.at)}`:'';e.classList.toggle('on',!!currentSet.id); }
   $('btn-loadset').addEventListener('click',openSetModal);
+  ['pos','neg'].forEach(pol=>{const i=$(pol+'-add-k');if(i)i.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();const b=document.querySelector('[data-add="'+pol+'"]');if(b)b.click();}});});
+  if(new URLSearchParams(location.search).get('sets'))setTimeout(openSetModal,600);
   $('set-close').addEventListener('click',()=>$('set-bg').classList.remove('show'));
   $('set-bg').addEventListener('click',e=>{if(e.target.id==='set-bg')$('set-bg').classList.remove('show');});
   async function openSetModal(){
     $('set-bg').classList.add('show'); const b=$('set-body'); b.innerHTML='<div class="sc-empty">불러오는 중...</div>';
     const {data,error}=await sb.from('review_keyword_sets').select('*').order('updated_at',{ascending:false});
     if(error){b.innerHTML='<div class="sc-empty">실패: '+esc(error.message)+'</div>';return;}
-    if(!data||!data.length){b.innerHTML='<div class="sc-empty">저장된 키워드 사전이 없어요. 키워드를 만든 뒤 “사전 저장”을 누르세요.</div>';return;}
+    if(!data||!data.length){b.innerHTML='<div class="sc-empty">저장된 사전이 없어요. 키워드를 만든 뒤 [저장]을 누르세요.</div>';return;}
     b.innerHTML=data.map((r,i)=>{const canDel=canEdit||r.created_by===me.id;const np=(r.pos||[]).length,nn=(r.neg||[]).length;
-      return `<div class="sc-item"><div class="sc-item-info"><div class="sc-item-title">${esc(r.name)}</div><div class="sc-item-sub">긍정 ${np} / 부정 ${nn} · 저장자 ${esc(r.created_by_name||'')} · ${esc(when(r.updated_at))}</div></div><div class="sc-item-btns"><button class="btn btn-sm" data-load="${i}">불러오기</button>${canDel?`<button class="btn btn-sm" data-del="${i}">삭제</button>`:''}</div></div>`;}).join('');
+      return `<div class="sc-item"><div class="sc-item-info"><div class="sc-item-title">${esc(r.name)}</div><div class="sc-item-sub">긍정 ${np} / 부정 ${nn} · 저장자 ${esc(r.created_by_name||'')} · ${esc(when(r.updated_at))}</div></div><div class="sc-item-btns"><button class="btn btn-sm" data-pv="${i}">보기</button><button class="btn btn-sm btn-primary" data-load="${i}">불러오기</button>${canDel?`<button class="btn btn-sm" data-ren="${i}">이름 변경</button><button class="btn btn-sm" data-del="${i}">삭제</button>`:''}</div></div><div class="set-pv" id="set-pv-${i}" style="display:none;"><div class="kwcol pos"><h4>긍정 ${np}</h4>${(r.pos||[]).map(k=>`<span class="pv-chip">${esc(k.keyword)}</span>`).join('')||'<span class="hint">없음</span>'}</div><div class="kwcol neg"><h4>부정 ${nn}</h4>${(r.neg||[]).map(k=>`<span class="pv-chip">${esc(k.keyword)}</span>`).join('')||'<span class="hint">없음</span>'}</div></div>`;}).join('');
+    b.querySelectorAll('[data-pv]').forEach(x=>x.addEventListener('click',()=>{const el=$('set-pv-'+x.dataset.pv);const on=el.style.display==='none';el.style.display=on?'grid':'none';x.textContent=on?'접기':'보기';}));
+    b.querySelectorAll('[data-ren]').forEach(x=>x.addEventListener('click',async()=>{const r=data[+x.dataset.ren];const t=prompt('사전 이름',r.name);if(t===null||!t.trim())return;const{error}=await sb.from('review_keyword_sets').update({name:t.trim()}).eq('id',r.id);if(error){alert('수정 실패: '+error.message);return;}if(currentSet.id===r.id){currentSet.name=t.trim();setInfo();}flash('✓ 이름을 변경했어요');openSetModal();}));
     b.querySelectorAll('[data-load]').forEach(x=>x.addEventListener('click',()=>{const r=data[+x.dataset.load];posKw=(r.pos||[]).map(k=>({keyword:k.keyword,terms:k.terms||[]}));negKw=(r.neg||[]).map(k=>({keyword:k.keyword,terms:k.terms||[]}));currentSet={id:r.id,name:r.name,by:r.created_by_name||'',at:r.updated_at};setInfo();renderKw();$('set-bg').classList.remove('show');flash('✓ 사전 "'+r.name+'" 불러옴');}));
     b.querySelectorAll('[data-del]').forEach(x=>x.addEventListener('click',async()=>{const r=data[+x.dataset.del];if(!confirm(`사전 "${r.name}" 삭제할까요?`))return;const{error}=await sb.from('review_keyword_sets').delete().eq('id',r.id);if(error){alert('삭제 실패: '+error.message);return;}if(currentSet.id===r.id){currentSet={id:null,name:'',by:'',at:''};setInfo();}flash('삭제됨');openSetModal();}));
   }
@@ -868,7 +873,7 @@
   function openCmpReviews(ci,pol,kw){const d=cmpItems[ci]||{ev:{},rowText:{}};const list=((d.ev||{})[pol]||{})[kw]||[];showReviewModal((cmpProds[ci]?cmpProds[ci].label:'')+' · '+kw+' ('+list.length+'건)',list,d.rowText||{});}
 </script>
 <script>
-(function(){var BUILD='1.24.3';fetch('version.json',{cache:'no-store'}).then(function(r){return r.json();}).then(function(v){var e=document.getElementById('app-ver');if(!e){e=document.createElement('div');e.id='app-ver';e.style.cssText='position:fixed;right:8px;bottom:6px;font-size:11px;color:#8b95a1;background:rgba(255,255,255,.85);padding:2px 7px;border-radius:8px;z-index:9999;';document.body.appendChild(e);}var L=v.version,fresh=location.pathname+'?v='+encodeURIComponent(L)+location.hash;if(L&&L!==BUILD){var k='ssbon-reload-'+L,tried=null;try{tried=sessionStorage.getItem(k);}catch(_){}if(!tried){try{sessionStorage.setItem(k,'1');}catch(_){}location.replace(fresh);return;}e.innerHTML='v'+BUILD+' · <a href="'+fresh+'" style="color:#e42939;font-weight:700;text-decoration:none;">↻ 새 버전 v'+L+' — 새로고침</a>';}else{e.textContent='v'+BUILD+(v.date?' · '+v.date:'');}if(v.note)e.title=v.note;}).catch(function(){});})();
+(function(){var BUILD='1.26.0';fetch('version.json',{cache:'no-store'}).then(function(r){return r.json();}).then(function(v){var e=document.getElementById('app-ver');if(!e){e=document.createElement('div');e.id='app-ver';e.style.cssText='position:fixed;right:8px;bottom:6px;font-size:11px;color:#8b95a1;background:rgba(255,255,255,.85);padding:2px 7px;border-radius:8px;z-index:9999;';document.body.appendChild(e);}var L=v.version,fresh=location.pathname+'?v='+encodeURIComponent(L)+location.hash;if(L&&L!==BUILD){var k='ssbon-reload-'+L,tried=null;try{tried=sessionStorage.getItem(k);}catch(_){}if(!tried){try{sessionStorage.setItem(k,'1');}catch(_){}location.replace(fresh);return;}e.innerHTML='v'+BUILD+' · <a href="'+fresh+'" style="color:#e42939;font-weight:700;text-decoration:none;">↻ 새 버전 v'+L+' — 새로고침</a>';}else{e.textContent='v'+BUILD+(v.date?' · '+v.date:'');}if(v.note)e.title=v.note;}).catch(function(){});})();
 </script>
 </body>
 </html>
