@@ -355,18 +355,36 @@
     return out;
   }
   function viewGroups(pol){return mergeOn?cmpGroups[pol]:unionKws(cmpSel,pol).map(k=>({name:k,members:[k]}));}
+  let cmpSort='avg',chartPol='pos';
+  // 정렬 기준: 평균 언급률(기본) 또는 특정 제품의 언급률
+  function sortVal(st){if(cmpSort==='avg')return st.reduce((t,s)=>t+s.p,0)/(st.length||1);const s=st[+cmpSort];return s?s.p+st.reduce((t,x)=>t+x.p,0)/1e4:0;}
+  function sortLabel(){return cmpSort==='avg'?'제품 평균 언급률':(prodLabel(cmpSel[+cmpSort],+cmpSort)+' 언급률');}
+  // 한눈에 보기: 상위 8개 키워드 × 제품 세로 막대(묶음)
+  function chartHTML(pol){
+    const items=cmpSel,G=viewGroups(pol);if(!G.length)return '<p class="hint">키워드 없음</p>';
+    const rows=G.map((g,gi)=>({g,gi,st:items.map((_,i)=>grpStat(i,pol,g))})).sort((x,y)=>sortVal(y.st)-sortVal(x.st)).slice(0,8);
+    const mx=Math.max(1,...rows.flatMap(r=>r.st.map(s=>s.p)));const step=[1,2,2.5,5,10,20,25].find(x=>mx/x<=5)||25,top=Math.ceil(mx/step)*step;
+    const ticks=[];for(let t=0;t<=top+1e-9;t+=step)ticks.push(+t.toFixed(1));
+    let h=`<div class="vch"><div class="vch-y">${ticks.map(t=>`<span style="bottom:${t/top*200-7}px">${t}%</span>`).join('')}</div><div class="vch-plot">${ticks.map(t=>`<div class="vch-grid" style="bottom:calc(var(--vch-x) + ${t/top*200}px)"></div>`).join('')}<div class="vch-groups">`;
+    rows.forEach(({g,gi,st},ri)=>{const rank=st.map((s,i)=>({i,p:s.p})).sort((a,b)=>b.p-a.p);const rk={};rank.forEach((r,k)=>{rk[r.i]=k+1;});
+      h+=`<div class="vch-g"><div class="vch-bars">`+st.map((s,i)=>`<div class="vch-b" data-ci="${i}" data-pol="${pol}" data-gi="${gi}" title="${esc(prodLabel(items[i],i))} · ${esc(g.name)}
+${s.p.toFixed(1)}% · ${s.c}건 · ${rk[i]}위 (클릭 → 리뷰 보기)"><span class="vch-v${rk[i]===1&&s.p>0?' lead':''}">${s.p.toFixed(1)}</span><span class="vch-fill" style="height:${s.p/top*100}%;background:${PAL[i%PAL.length]}"></span></div>`).join('')+`</div><div class="vch-x"><b>${ri+1}</b> ${esc(g.name)}</div></div>`;});
+    return h+'</div></div></div>';
+  }
   function renderBars(){
     const items=cmpSel;
     const section=(pol,title)=>{const G=viewGroups(pol);if(!G.length)return `<p class="hint mt12">${title}: 키워드 없음</p>`;
-      const rows=G.map((g,gi)=>({g,gi,st:items.map((_,i)=>grpStat(i,pol,g))})).sort((x,y)=>Math.max(...y.st.map(s=>s.p))-Math.max(...x.st.map(s=>s.p)));
+      const rows=G.map((g,gi)=>({g,gi,st:items.map((_,i)=>grpStat(i,pol,g))})).sort((x,y)=>sortVal(y.st)-sortVal(x.st));
       let h=`<div class="cmp-sec-h ${pol}">${pol==='pos'?'👍':'⚠️'} ${title}<span>${G.length}개</span></div>`;
       rows.forEach(({g,gi,st})=>{h+=`<div class="cmp-kwrow"><div class="cmp-kw">${esc(g.name)}${g.members.length>1?`<span class="kw-mem">${g.members.map(esc).join(' · ')}</span>`:''}</div>`;
         st.forEach((s,i)=>{h+=`<div class="cmpbar" data-ci="${i}" data-pol="${pol}" data-gi="${gi}" style="display:flex;align-items:center;gap:8px;margin:2px 0;cursor:pointer;" title="클릭 → 해당 제품 리뷰 보기"><div style="flex:1;max-width:440px;background:var(--line);border-radius:5px;overflow:hidden;height:14px;"><span style="display:block;height:100%;width:${Math.min(100,s.p)}%;background:${cmpProds[i].color};"></span></div><span style="font-size:11.5px;color:var(--muted);min-width:74px;">${s.p.toFixed(1)}% · ${s.c}건</span></div>`;});h+='</div>';});
       return h;};
     const info=mergeInfo.n?`비슷한 키워드 <b>${mergeInfo.n}묶음</b>을 하나로 통합해 집계했어요 (같은 리뷰는 한 번만 셈)`:'통합할 비슷한 키워드가 없어요';
-    $('cmp-bars').innerHTML=`<div class="cmp-mergebar"><label><input type="checkbox" id="chk-merge" ${mergeOn?'checked':''}> 비슷한 키워드 통합</label><span class="hint">${mergeOn?info:'보고서별 원래 키워드로 보는 중'}</span></div>`+section('pos','긍정 키워드 비교')+section('neg','부정 키워드 비교');
+    $('cmp-bars').innerHTML=`<div class="cmp-mergebar"><label><input type="checkbox" id="chk-merge" ${mergeOn?'checked':''}> 비슷한 키워드 통합</label><span class="hint">${mergeOn?info:'보고서별 원래 키워드로 보는 중'}</span></div>`+`<div class="cmp-sortbar"><span class="hint">정렬</span>`+[['avg','평균 언급률']].concat(items.map((a,k)=>[String(k),prodLabel(a,k)])).map(([v,l],k)=>`<button class="pchip${cmpSort===v?' on':''}" data-sort="${v}">${k?`<span class="cdot" style="background:${PAL[(k-1)%PAL.length]}"></span>`:''}${esc(l)}</button>`).join('')+`</div>`+`<div class="vch-wrap"><div class="vch-head"><b>한눈에 보기</b><span class="hint">${sortLabel()} 상위 8개 · 막대 위 숫자 = 언급률(%)</span><span class="vch-tabs"><button class="pchip${chartPol==='pos'?' on':''}" data-cpol="pos">긍정</button><button class="pchip${chartPol==='neg'?' on':''}" data-cpol="neg">부정</button></span></div>${chartHTML(chartPol)}</div>`+section('pos','긍정 키워드 비교')+section('neg','부정 키워드 비교');
     $('chk-merge').addEventListener('change',e=>{mergeOn=e.target.checked;renderBars();});
-    document.querySelectorAll('#cmp-bars .cmpbar').forEach(el=>el.addEventListener('click',()=>openCmpReviews(+el.dataset.ci,el.dataset.pol,+el.dataset.gi)));
+    document.querySelectorAll('#cmp-bars .cmpbar,#cmp-bars .vch-b').forEach(el=>el.addEventListener('click',()=>openCmpReviews(+el.dataset.ci,el.dataset.pol,+el.dataset.gi)));
+    document.querySelectorAll('#cmp-bars [data-sort]').forEach(b=>b.addEventListener('click',()=>{cmpSort=b.dataset.sort;renderBars();}));
+    document.querySelectorAll('#cmp-bars [data-cpol]').forEach(b=>b.addEventListener('click',()=>{chartPol=b.dataset.cpol;renderBars();}));
   }
   async function renderCompare(items){
     cmpProds=items.map((a,i)=>({label:prodLabel(a,i)+(a.channel?' · '+a.channel:''),color:PAL[i%PAL.length]}));cmpSel=items;
@@ -374,7 +392,7 @@
     const legend='<div class="mt8" style="display:flex;gap:14px;flex-wrap:wrap;">'+cmpProds.map(p=>`<span style="font-size:12px;font-weight:600;"><span style="display:inline-block;width:11px;height:11px;border-radius:3px;background:${p.color};margin-right:5px;vertical-align:-1px;"></span>${esc(p.label)}</span>`).join('')+'</div>';
     $('compare-body').innerHTML='<div id="cmp-top"></div><div id="cmp-ins-wrap"></div>'+legend+'<div id="cmp-merge-st"></div><div id="cmp-bars"></div><p class="hint mt12">※ 비율 = 키워드 언급 리뷰 ÷ 분석대상. 막대를 누르면 리뷰 원문을 볼 수 있어요.</p>';
     $('compare-card').style.display='block';$('compare-card').scrollIntoView({behavior:'smooth'});
-    cmpGroups={pos:baseGroups(unionKws(items,'pos')),neg:baseGroups(unionKws(items,'neg'))};mergeInfo={n:0};
+    cmpGroups={pos:baseGroups(unionKws(items,'pos')),neg:baseGroups(unionKws(items,'neg'))};mergeInfo={n:0};cmpSort='avg';chartPol='pos';
     const I0=loadCmpIns(items);baseIdx=(I0&&typeof I0.base==='number')?I0.base:-1;renderTop(items);renderInsBox(items,I0);
     cmpGroups=await buildGroups(items);renderBars();renderInsBox(items,I0);
   }
@@ -383,7 +401,7 @@
   async function pageInit(){const r=await Promise.all([sb.from('review_analyses').select('*').eq('user_id',me.id).order('created_at',{ascending:false}),sb.from('shared_review_analyses').select('*').order('shared_at',{ascending:false})]);const mine=(r[0].data||[]).map(x=>({...x,_who:'(내)',_when:x.created_at})),sh=(r[1].data||[]).filter(x=>x.shared_by!==me.id).map(x=>({...x,_who:x.shared_by_name||'',_when:x.shared_at}));cmpAll=mine.concat(sh);const b=$('sel-list');b.innerHTML=cmpAll.length?cmpAll.map((x,i)=>`<label class="sc-item" style="cursor:pointer;"><input type="checkbox" data-cmp="${i}" style="margin-right:4px;"><div class="sc-item-info"><div class="sc-item-title">${esc(x.product_name||x.title)}</div><div class="sc-item-sub">${x.channel?esc(x.channel)+' · ':''}${(x.summary&&x.summary.set_name)?'사전: '+esc(x.summary.set_name)+' · ':''}긍정 ${x.pos_count}/부정 ${x.neg_count} · ${esc(x._who)} · ${when(x._when)}</div></div></label>`).join(''):'<div class="sc-empty">저장·공유된 보고서가 없어요. 리뷰 분석기에서 분석하면 보고서가 자동 저장됩니다.</div>';}
 </script>
 <script>
-(function(){var BUILD='1.23.2';fetch('version.json',{cache:'no-store'}).then(function(r){return r.json();}).then(function(v){var e=document.getElementById('app-ver');if(!e){e=document.createElement('div');e.id='app-ver';e.style.cssText='position:fixed;right:8px;bottom:6px;font-size:11px;color:#8b95a1;background:rgba(255,255,255,.85);padding:2px 7px;border-radius:8px;z-index:9999;';document.body.appendChild(e);}var L=v.version,fresh=location.pathname+'?v='+encodeURIComponent(L)+location.hash;if(L&&L!==BUILD){var k='ssbon-reload-'+L,tried=null;try{tried=sessionStorage.getItem(k);}catch(_){}if(!tried){try{sessionStorage.setItem(k,'1');}catch(_){}location.replace(fresh);return;}e.innerHTML='v'+BUILD+' · <a href="'+fresh+'" style="color:#e42939;font-weight:700;text-decoration:none;">↻ 새 버전 v'+L+' — 새로고침</a>';}else{e.textContent='v'+BUILD+(v.date?' · '+v.date:'');}if(v.note)e.title=v.note;}).catch(function(){});})();
+(function(){var BUILD='1.24.0';fetch('version.json',{cache:'no-store'}).then(function(r){return r.json();}).then(function(v){var e=document.getElementById('app-ver');if(!e){e=document.createElement('div');e.id='app-ver';e.style.cssText='position:fixed;right:8px;bottom:6px;font-size:11px;color:#8b95a1;background:rgba(255,255,255,.85);padding:2px 7px;border-radius:8px;z-index:9999;';document.body.appendChild(e);}var L=v.version,fresh=location.pathname+'?v='+encodeURIComponent(L)+location.hash;if(L&&L!==BUILD){var k='ssbon-reload-'+L,tried=null;try{tried=sessionStorage.getItem(k);}catch(_){}if(!tried){try{sessionStorage.setItem(k,'1');}catch(_){}location.replace(fresh);return;}e.innerHTML='v'+BUILD+' · <a href="'+fresh+'" style="color:#e42939;font-weight:700;text-decoration:none;">↻ 새 버전 v'+L+' — 새로고침</a>';}else{e.textContent='v'+BUILD+(v.date?' · '+v.date:'');}if(v.note)e.title=v.note;}).catch(function(){});})();
 </script>
 </body>
 </html>
