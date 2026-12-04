@@ -165,7 +165,7 @@ table.agg-neg thead th{background:#ffe9eb;color:var(--t-red)!important;}
 /* 리뷰 비교: 섹션 헤더·키워드 구분 */
 .cmp-sec-h{display:flex;align-items:center;gap:8px;margin:20px 0 6px;padding:10px 14px;border-radius:10px;font-size:14px;font-weight:700;}
 .cmp-sec-h span{font-size:12px;font-weight:600;opacity:.75;margin-left:auto;}
-.cmp-sec-h{background:var(--t-g50,#f9fafb);color:var(--t-g900);border-left:4px solid var(--t-g300);} .cmp-sec-h.pos{border-left-color:var(--t-blue);} .cmp-sec-h.neg{border-left-color:var(--t-red);}
+.cmp-sec-h{background:var(--t-g50,#f9fafb);color:var(--t-g900);border-left:4px solid var(--t-g300);} .cmp-sec-h.pos{border-left-color:var(--t-blue);background:var(--t-blue-50);color:var(--t-blue-h);} .cmp-sec-h.neg{border-left-color:var(--t-red);background:var(--t-red-50);color:var(--t-red);}
 .cmp-kwrow{padding:10px 4px;border-bottom:1px solid var(--t-g100);} .cmp-kwrow:last-child{border-bottom:none;}
 .cmp-kw{font-size:13.5px;font-weight:700;color:var(--t-g900);margin-bottom:5px;}
 
