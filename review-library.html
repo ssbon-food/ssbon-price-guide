@@ -138,7 +138,7 @@
   <button id="gateBtn" style="display:none;margin-top:16px;" class="btn btn-primary">로그아웃</button>
 </div></div>
 <div id="app" style="display:none;"><div class="wrap">
-    <div class="card"><div class="card-title"><span>보고서 보관함</span><div class="tabs"><button class="tab active" data-tab="mine">내 보고서</button><button class="tab" data-tab="shared">🌐 공유된 보고서</button></div></div><div id="list"><div class="sc-empty">불러오는 중...</div></div></div>
+    <div class="card"><div class="card-title"><span>보고서 보관함</span><div class="tabs"><button class="tab active" data-tab="mine">내 보고서</button><button class="tab" data-tab="shared">🌐 공유된 보고서</button><button class="tab" data-tab="cmp">📊 리뷰 비교</button></div></div><div id="list"><div class="sc-empty">불러오는 중...</div></div></div>
     <div class="card" id="result-card" style="display:none;"><div class="card-title"><span>보고서</span><button class="btn btn-sm" id="btn-close-report">✕ 닫기</button></div><div id="report"></div></div>
 </div></div>
 <div class="modal-bg" id="ren-bg"><div class="modal" style="max-width:460px;"><div class="modal-head"><h3>이름 수정</h3><button class="btn btn-sm" id="ren-close">닫기</button></div><div class="modal-body">
@@ -384,7 +384,16 @@
     const rb=$('btn-rawdata');if(rb)rb.addEventListener('click',async()=>{try{const t=(typeof curRaw==='function')?await curRaw():curRaw;showRawModal(t);}catch(_){showRawModal('');}});
   }
   const itemRow=(title,sub,btns)=>`<div class="sc-item"><div class="sc-item-info"><div class="sc-item-title">${esc(title)}</div><div class="sc-item-sub">${esc(sub)}</div></div><div class="sc-item-btns">${btns}</div></div>`;
-  function selectTab(t){document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===t));t==='mine'?renderMine():renderShared();}
+  async function renderCmps(){const b=$('list');b.innerHTML='<div class="sc-empty">불러오는 중...</div>';
+    const{data,error}=await sb.from('review_comparisons').select('id,title,refs,base_idx,insights,created_at,updated_at').eq('user_id',me.id).order('updated_at',{ascending:false});
+    if(error){b.innerHTML='<div class="sc-empty">불러오기 실패: '+esc(error.message)+' (db/review_comparisons.sql 실행 필요)</div>';return;}
+    if(!data||!data.length){b.innerHTML='<div class="sc-empty">저장된 리뷰 비교가 없어요. 리뷰 비교에서 [보관함에 저장]을 누르거나 AI 비교 인사이트를 도출하면 저장돼요.</div>';return;}
+    b.innerHTML=data.map((r,i)=>itemRow(r.title,`제품 ${(r.refs||[]).length}개${r.base_idx>=0?' · 자사 지정':''}${r.insights?' · ✨ AI 인사이트':''} · ${when(r.updated_at||r.created_at)}`,`<button class="btn btn-sm" data-copen="${i}">보기</button><button class="btn btn-sm" data-cren="${i}">이름 수정</button><button class="btn btn-sm" data-cdel="${i}">삭제</button>`)).join('');
+    b.querySelectorAll('[data-copen]').forEach(x=>x.addEventListener('click',()=>{location.href='review-compare.html?cmp='+data[+x.dataset.copen].id;}));
+    b.querySelectorAll('[data-cren]').forEach(x=>x.addEventListener('click',async()=>{const r=data[+x.dataset.cren];const t=prompt('비교 이름',r.title);if(t===null||!t.trim())return;const{error}=await sb.from('review_comparisons').update({title:t.trim()}).eq('id',r.id);if(error){alert('수정 실패: '+error.message);return;}flash('✓ 이름을 수정했어요');renderCmps();}));
+    b.querySelectorAll('[data-cdel]').forEach(x=>x.addEventListener('click',async()=>{const r=data[+x.dataset.cdel];if(!confirm(`"${r.title}" 비교를 삭제할까요? (원본 보고서는 그대로 남아요)`))return;const{error}=await sb.from('review_comparisons').delete().eq('id',r.id);if(error){alert('삭제 실패: '+error.message);return;}flash('삭제됨');renderCmps();}));
+  }
+  function selectTab(t){document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===t));t==='mine'?renderMine():t==='cmp'?renderCmps():renderShared();}
   document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>selectTab(b.dataset.tab)));
   $('btn-close-report').addEventListener('click',()=>$('result-card').style.display='none');
   async function renderMine(){const b=$('list');b.innerHTML='<div class="sc-empty">불러오는 중...</div>';const{data,error}=await sb.from('review_analyses').select('id,user_id,title,product_id,product_name,channel,review_count,pos_count,neg_count,summary,model,created_at').eq('user_id',me.id).order('created_at',{ascending:false});if(error){b.innerHTML='<div class="sc-empty">실패</div>';return;}if(!data||!data.length){b.innerHTML='<div class="sc-empty">저장된 보고서가 없어요. 리뷰 분석기에서 분석하면 보고서가 자동으로 저장됩니다.</div>';return;}
@@ -425,7 +434,7 @@
   async function pageInit(){selectTab('mine');}
 </script>
 <script>
-(function(){var BUILD='1.24.3';fetch('version.json',{cache:'no-store'}).then(function(r){return r.json();}).then(function(v){var e=document.getElementById('app-ver');if(!e){e=document.createElement('div');e.id='app-ver';e.style.cssText='position:fixed;right:8px;bottom:6px;font-size:11px;color:#8b95a1;background:rgba(255,255,255,.85);padding:2px 7px;border-radius:8px;z-index:9999;';document.body.appendChild(e);}var L=v.version,fresh=location.pathname+'?v='+encodeURIComponent(L)+location.hash;if(L&&L!==BUILD){var k='ssbon-reload-'+L,tried=null;try{tried=sessionStorage.getItem(k);}catch(_){}if(!tried){try{sessionStorage.setItem(k,'1');}catch(_){}location.replace(fresh);return;}e.innerHTML='v'+BUILD+' · <a href="'+fresh+'" style="color:#e42939;font-weight:700;text-decoration:none;">↻ 새 버전 v'+L+' — 새로고침</a>';}else{e.textContent='v'+BUILD+(v.date?' · '+v.date:'');}if(v.note)e.title=v.note;}).catch(function(){});})();
+(function(){var BUILD='1.25.0';fetch('version.json',{cache:'no-store'}).then(function(r){return r.json();}).then(function(v){var e=document.getElementById('app-ver');if(!e){e=document.createElement('div');e.id='app-ver';e.style.cssText='position:fixed;right:8px;bottom:6px;font-size:11px;color:#8b95a1;background:rgba(255,255,255,.85);padding:2px 7px;border-radius:8px;z-index:9999;';document.body.appendChild(e);}var L=v.version,fresh=location.pathname+'?v='+encodeURIComponent(L)+location.hash;if(L&&L!==BUILD){var k='ssbon-reload-'+L,tried=null;try{tried=sessionStorage.getItem(k);}catch(_){}if(!tried){try{sessionStorage.setItem(k,'1');}catch(_){}location.replace(fresh);return;}e.innerHTML='v'+BUILD+' · <a href="'+fresh+'" style="color:#e42939;font-weight:700;text-decoration:none;">↻ 새 버전 v'+L+' — 새로고침</a>';}else{e.textContent='v'+BUILD+(v.date?' · '+v.date:'');}if(v.note)e.title=v.note;}).catch(function(){});})();
 </script>
 </body>
 </html>
