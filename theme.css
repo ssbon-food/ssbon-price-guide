@@ -170,3 +170,23 @@ table.agg-neg thead th{background:#ffe9eb;color:var(--t-red)!important;}
 .cmp-kw{font-size:13.5px;font-weight:700;color:var(--t-g900);margin-bottom:5px;}
 
 .sh-unshare{color:var(--t-red)!important;}
+
+/* 리뷰 비교: 정렬·한눈에 보기 세로 막대 */
+.cmp-sortbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:10px 0 4px;}
+.cmp-sortbar .pchip,.vch-tabs .pchip{font-family:inherit;font-size:12.5px;font-weight:600;border:none;border-radius:999px;padding:6px 12px;background:var(--t-g100);color:var(--t-g700);cursor:pointer;}
+.cmp-sortbar .pchip.on,.vch-tabs .pchip.on{background:var(--t-g800,#333d4b);color:#fff;}
+.vch-wrap{border:1px solid var(--t-g200);border-radius:14px;padding:14px 16px 10px;margin:12px 0 4px;background:#fff;}
+.vch-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;} .vch-head b{font-size:14px;} .vch-tabs{margin-left:auto;display:flex;gap:6px;}
+.vch{display:flex;gap:6px;--vch-x:44px;}
+.vch-y{position:relative;height:200px;min-width:34px;font-size:11px;color:var(--t-g500);} .vch-y span{position:absolute;right:0;line-height:14px;white-space:nowrap;}
+.vch-plot{position:relative;flex:1;min-width:0;}
+.vch-grid{position:absolute;left:0;right:0;border-top:1px solid var(--t-g100);pointer-events:none;}
+.vch-groups{position:relative;display:flex;gap:10px;}
+.vch-g{flex:1;min-width:0;display:flex;flex-direction:column;}
+.vch-bars{height:200px;display:flex;align-items:flex-end;justify-content:center;gap:2px;}
+.vch-b{flex:1;max-width:30px;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;cursor:pointer;}
+.vch-b:hover .vch-fill{filter:brightness(1.08);}
+.vch-fill{display:block;width:100%;border-radius:4px 4px 0 0;min-height:2px;}
+.vch-v{font-size:10.5px;color:var(--t-g600);margin-bottom:2px;white-space:nowrap;font-variant-numeric:tabular-nums;} .vch-v.lead{font-weight:800;color:var(--t-g900);}
+.vch-x{box-sizing:border-box;height:var(--vch-x);overflow:hidden;font-size:11.5px;color:var(--t-g700);text-align:center;line-height:1.35;word-break:keep-all;border-top:1px solid var(--t-g300,#d1d6db);padding-top:5px;}
+.vch-x b{display:inline-block;min-width:16px;font-size:10.5px;color:#fff;background:var(--t-g600,#6b7684);border-radius:8px;margin-right:2px;}
